@@ -1,0 +1,64 @@
+{%- comment -%}
+  Article Signup — small slide-in on blog articles offering 10% off for an email.
+  Opens once, halfway through the article. Closing hides it for 30 days; joining hides it for good.
+  The sticky bar is hidden by CSS (html.signup-open) while this is showing.
+  Signups become customers tagged "newsletter,blog-welcome10".
+{%- endcomment -%}
+<aside class="article-signup" id="article-signup" aria-labelledby="article-signup-heading" tabindex="-1">
+  <button type="button" class="article-signup__close" aria-label="Close">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+  </button>
+  {%- form 'customer', id: 'article-signup-form' -%}
+    {%- if form.posted_successfully? -%}
+      <div data-signup-state="joined">
+        <p class="article-signup__heading" id="article-signup-heading">You're in.</p>
+        <p class="article-signup__text">Use this code at checkout for 10% off your first order.</p>
+        <p class="article-signup__code">WELCOME10</p>
+        <a href="/discount/WELCOME10?redirect=/products/aura-full" class="article-signup__button">Shop with 10% off</a>
+      </div>
+    {%- else -%}
+      <input type="hidden" name="contact[tags]" value="newsletter,blog-welcome10">
+      <p class="article-signup__heading" id="article-signup-heading">10% off your first order</p>
+      <p class="article-signup__text">Join our emails for running skin care tips and product news. Ships within the US.</p>
+      {%- if form.errors -%}
+        <p class="article-signup__error" data-signup-state="error" role="alert">That email could not be added. It may already be on our list.</p>
+      {%- endif -%}
+      <input type="email" name="contact[email]" required autocomplete="email" placeholder="Email address" aria-label="Email address" class="article-signup__input">
+      <button type="submit" class="article-signup__button">Get my code</button>
+      <p class="article-signup__note">Unsubscribe anytime. <a href="/policies/privacy-policy">Privacy</a></p>
+    {%- endif -%}
+  {%- endform -%}
+</aside>
+<script>
+  (function () {
+    var KEY = 'aura-signup-hide-until', DAY = 864e5;
+    var panel = document.getElementById('article-signup');
+    var article = document.querySelector('.article-body');
+    var state = panel.querySelector('[data-signup-state]');
+    state = state && state.getAttribute('data-signup-state');
+
+    function hideFor(days) { try { localStorage.setItem(KEY, Date.now() + days * DAY); } catch (e) {} }
+    function open() {
+      window.removeEventListener('scroll', check);
+      panel.classList.add('is-visible');
+      document.documentElement.classList.add('signup-open');
+    }
+    function close() {
+      panel.classList.remove('is-visible');
+      document.documentElement.classList.remove('signup-open');
+      if (state !== 'joined') hideFor(30);
+    }
+    function check() {
+      var r = article.getBoundingClientRect();
+      if (window.innerHeight - r.top > r.height / 2) open();
+    }
+
+    panel.querySelector('.article-signup__close').addEventListener('click', close);
+    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+    if (state === 'joined') hideFor(3650);
+    if (state) { open(); return; }
+    try { if (Number(localStorage.getItem(KEY)) > Date.now()) return; } catch (e) {}
+    if (article) window.addEventListener('scroll', check, { passive: true });
+  })();
+</script>
