@@ -1,0 +1,48 @@
+{%- comment -%}
+  Article Sticky Bar — slim product bar pinned to the bottom of blog articles.
+  Appears once the reader is past the first screen and a half, steps aside while a product
+  card is on screen, and stays closed for the rest of the visit once dismissed.
+{%- endcomment -%}
+{%- assign bar_product = all_products['aura-full'] -%}
+{%- if bar_product != blank and bar_product.available -%}
+  <div class="article-sticky-bar" id="article-sticky-bar" role="complementary" aria-label="{{ bar_product.title | escape }}">
+    <a href="{{ bar_product.url }}" class="article-sticky-bar__link">
+      <span class="article-sticky-bar__text">Try {{ bar_product.title }}<span class="article-sticky-bar__price">{{ bar_product.price | money }}</span></span>
+      <span class="article-sticky-bar__button">Shop now</span>
+    </a>
+    <button type="button" class="article-sticky-bar__close" aria-label="Close">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <script>
+    (function () {
+      var KEY = 'aura-article-bar-closed';
+      var bar = document.getElementById('article-sticky-bar');
+      try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
+
+      var closed = false, onScreen = [];
+      function update() {
+        bar.classList.toggle('is-visible', !closed && !onScreen.length && window.scrollY > window.innerHeight * 1.5);
+      }
+
+      if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            onScreen = onScreen.filter(function (el) { return el !== entry.target; });
+            if (entry.isIntersecting) onScreen.push(entry.target);
+          });
+          update();
+        });
+        document.querySelectorAll('.article-product-card').forEach(function (card) { observer.observe(card); });
+      }
+
+      bar.querySelector('.article-sticky-bar__close').addEventListener('click', function () {
+        closed = true;
+        try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+        update();
+      });
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+    })();
+  </script>
+{%- endif -%}

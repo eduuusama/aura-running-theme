@@ -1,11 +1,12 @@
 {%- comment -%}
   Article Product Card — featured product promo shown inside blog articles.
-  Params: heading, text (strings). Hidden when the product is missing or sold out,
+  Params: heading, text (strings), compact (boolean, slim version for the top of an article).
+  Hidden when the product is missing or sold out,
   so traffic is never sent to a dead end.
 {%- endcomment -%}
 {%- assign cta_product = all_products['aura-full'] -%}
 {%- if cta_product != blank and cta_product.available -%}
-  <aside class="article-product-card" aria-label="Featured product">
+  <aside class="article-product-card{% if compact %} article-product-card--compact{% endif %}" aria-label="Featured product">
     <a href="{{ cta_product.url }}" class="article-product-card__image">
       {%- if cta_product.featured_image -%}
         <img
@@ -17,7 +18,7 @@
     <div class="article-product-card__body">
       <p class="article-product-card__label">{{ cta_product.title }}</p>
       <p class="article-product-card__heading">{{ heading }}</p>
-      <p class="article-product-card__text">{{ text }}</p>
+      {%- if text != blank -%}<p class="article-product-card__text">{{ text }}</p>{%- endif -%}
       <div class="article-product-card__row">
         <a href="{{ cta_product.url }}" class="article-product-card__button">Shop {{ cta_product.title }}</a>
         <span class="article-product-card__price">{{ cta_product.price | money }}</span>

@@ -58,8 +58,9 @@
     {%- comment -%} Article Body {%- endcomment -%}
     <div class="article-body space-y-12">
       {%- comment -%}
-        Split at <h2 so the mid-article product card lands between sections,
-        never inside a list, table or quote. Needs 5+ sections to avoid crowding short posts.
+        Split at <h2 so the top product card lands between sections, never inside a list,
+        table or quote. It follows the intro, or the first section when an article opens on
+        a heading. Needs 3+ sections to avoid crowding short posts.
       {%- endcomment -%}
       {%- comment -%}
         Legacy copy links to /products/aura-recover (404); the product handle is aura-recovery.
@@ -67,14 +68,16 @@
       {%- assign article_html = article.content | replace: '/products/aura-recover"', '/products/aura-recovery"' | replace: '>Aura Recover</a>', '>Aura Recovery</a>' -%}
       {%- assign h2_parts = article_html | split: '<h2' -%}
       {%- assign h2_count = h2_parts.size | minus: 1 -%}
-      {%- if h2_count >= 5 -%}
-        {%- assign mid_index = h2_count | divided_by: 2 -%}
+      {%- if h2_count >= 3 -%}
+        {%- assign card_index = 1 -%}
+        {%- assign intro_size = h2_parts.first | strip_html | strip | size -%}
+        {%- if intro_size < 200 -%}{%- assign card_index = 2 -%}{%- endif -%}
         {%- for part in h2_parts -%}
           {%- if forloop.first -%}
             {{ part }}
           {%- else -%}
-            {%- if forloop.index0 == mid_index -%}
-              {%- render 'article-product-card', heading: 'Protection built for the long run.', text: 'Aura Full is a 100% natural anti-chafe balm, engineered for the marathon distance and daily training.' -%}
+            {%- if forloop.index0 == card_index -%}
+              {%- render 'article-product-card', compact: true, heading: '100% natural anti-chafe balm for the long run.' -%}
             {%- endif -%}
             <h2{{ part }}
           {%- endif -%}
@@ -102,6 +105,8 @@
 
   </div>
 </article>
+
+{% render 'article-sticky-bar' %}
 
 {% schema %}
 {
