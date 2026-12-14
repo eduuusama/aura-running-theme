@@ -1,0 +1,380 @@
+{%- comment -%}
+  Reviews on a product page, from the aura_product_review metaobjects the review
+  service writes. Every published review in the shop shows on every product
+  page, each with the name of the product it is about, because a shop with a
+  handful of products reads better with all of its reviews in one place.
+
+  Only published reviews come back: a draft metaobject is not visible to the
+  storefront. With none published the section renders nothing at all.
+
+  The Google markup is the exception: it carries only this product's own
+  reviews, because a product's rating in search must be about that product.
+{%- endcomment -%}
+
+{%- liquid
+  assign reviews = shop.metaobjects.aura_product_review.values
+  assign own = 0
+  assign own_total = 0
+  assign count = 0
+  assign total = 0
+  assign c1 = 0
+  assign c2 = 0
+  assign c3 = 0
+  assign c4 = 0
+  assign c5 = 0
+  for r in reviews
+    assign count = count | plus: 1
+    assign total = total | plus: r.rating.value.rating
+    if r.product.value.id == product.id
+      assign own = own | plus: 1
+      assign own_total = own_total | plus: r.rating.value.rating
+    endif
+    assign s = r.rating.value.rating | round
+    case s
+      when 1
+        assign c1 = c1 | plus: 1
+      when 2
+        assign c2 = c2 | plus: 1
+      when 3
+        assign c3 = c3 | plus: 1
+      when 4
+        assign c4 = c4 | plus: 1
+      else
+        assign c5 = c5 | plus: 1
+    endcase
+  endfor
+-%}
+
+{%- if true -%}
+  {{ 'aura-reviews.css' | asset_url | stylesheet_tag }}
+
+  {%- if count > 0 -%}{%- assign avg = total | times: 1.0 | divided_by: count | round: 1 -%}{%- endif -%}
+  <section class="ar-rvs" id="reviews" aria-labelledby="ar-rvs-h-{{ section.id }}">
+    <div class="ar-ed__wrap">
+      <h2 class="ar-rvs__h" id="ar-rvs-h-{{ section.id }}">{{ section.settings.heading }}</h2>
+
+      {%- if count == 0 -%}
+      <div class="ar-rvs__sum ar-rvs__sum--empty">
+        <p class="ar-rvs__based">No reviews yet. Ran in it? Be the first to tell the next runner how it held up.</p>
+        <a class="ar-rvs__write" href="/pages/review?p={{ product.handle | url_encode }}" data-rvm-open>Write a review</a>
+      </div>
+      {%- else -%}
+      <div class="ar-rvs__sum">
+        <div class="ar-rvs__avg">
+          <span class="ar-rvs__num">{{ avg }}</span>
+          <span class="ar-rvs__avg-side">
+            <span class="ar-rvs__stars ar-rvs__stars--lg" role="img" aria-label="{{ avg }} out of 5">
+              {%- for n in (1..5) -%}
+                <span class="ar-rvs__s{% if n > avg %} ar-rvs__s--off{% endif %}">{% render 'ar-star' %}</span>
+              {%- endfor -%}
+            </span>
+            <span class="ar-rvs__based">Based on {{ count }} {% if count == 1 %}review{% else %}reviews{% endif %}</span>
+          </span>
+        </div>
+        <ol class="ar-rvs__bars" role="list" aria-label="Reviews by rating">
+          {%- for n in (1..5) reversed -%}
+            {%- case n -%}
+              {%- when 5 -%}{%- assign c = c5 -%}
+              {%- when 4 -%}{%- assign c = c4 -%}
+              {%- when 3 -%}{%- assign c = c3 -%}
+              {%- when 2 -%}{%- assign c = c2 -%}
+              {%- else -%}{%- assign c = c1 -%}
+            {%- endcase -%}
+            {%- assign pct = c | times: 100 | divided_by: count -%}
+            <li class="ar-rvs__bar">
+              <span class="ar-m">{{ n }}</span>
+              <span class="ar-rvs__s ar-rvs__s--sm">{% render 'ar-star' %}</span>
+              <span class="ar-rvs__track"><span class="ar-rvs__fill" style="width: {{ pct }}%"></span></span>
+              <span class="ar-m ar-rvs__count">{{ c }}</span>
+            </li>
+          {%- endfor -%}
+        </ol>
+        <a class="ar-rvs__write" href="/pages/review?p={{ product.handle | url_encode }}" data-rvm-open>Write a review</a>
+      </div>
+
+      <ol class="ar-rvs__list" role="list">
+        {%- for r in reviews limit: section.settings.limit -%}
+          {%- assign stars = r.rating.value.rating | round -%}
+          <li class="ar-rvs__item">
+            <div class="ar-rvs__who">
+              <span class="ar-rvs__name">{{ r.author.value }}</span>
+              <span class="ar-rvs__verified">Verified buyer</span>
+            </div>
+            <div class="ar-rvs__text">
+              <div class="ar-rvs__top">
+                <span class="ar-rvs__stars" role="img" aria-label="{{ stars }} out of 5">
+                  {%- for n in (1..5) -%}
+                    <span class="ar-rvs__s{% if n > stars %} ar-rvs__s--off{% endif %}">{% render 'ar-star' %}</span>
+                  {%- endfor -%}
+                </span>
+                {%- if r.title != blank -%}<h3 class="ar-rvs__t">{{ r.title.value | escape }}</h3>{%- endif -%}
+              </div>
+              <p class="ar-rvs__b">{{ r.body.value | escape | newline_to_br }}</p>
+            </div>
+            <div class="ar-rvs__media">
+              {%- if r.photos != blank -%}
+                <div class="ar-rvs__pics">
+                  {%- for pic in r.photos.value -%}
+                    {%- assign photo_alt = pic.alt | default: r.product.value.title -%}
+                    {{ pic | image_url: width: 400 | image_tag: widths: '160,240,320,400', sizes: '160px', loading: 'lazy', alt: photo_alt, class: 'ar-rvs__img' }}
+                  {%- endfor -%}
+                </div>
+              {%- elsif r.photo != blank -%}
+                {%- comment -%} The alt is assigned first: a filter inside image_tag's arguments swallows every argument after it, the class included. {%- endcomment -%}
+                {%- assign photo_alt = r.photo.value.alt | default: r.product.value.title -%}
+                <div class="ar-rvs__pics">
+                  {{ r.photo.value | image_url: width: 400 | image_tag: widths: '160,240,320,400', sizes: '160px', loading: 'lazy', alt: photo_alt, class: 'ar-rvs__img' }}
+                </div>
+              {%- endif -%}
+              {%- if r.product.value -%}
+                <a class="ar-rvs__prod" href="{{ r.product.value.url }}">{{ r.product.value.title }}</a>
+              {%- endif -%}
+            </div>
+            {%- if r.submitted_at != blank -%}
+              <time class="ar-rvs__date" datetime="{{ r.submitted_at.value | date: '%Y-%m-%d' }}">{{ r.submitted_at.value | date: '%m/%d/%y' }}</time>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ol>
+      {%- endif -%}
+    </div>
+  </section>
+
+  {%- comment -%}
+    Write a review, as a popup over the product page. The email has to be on
+    a real order of this product: the service checks it against Shopify before it
+    saves anything, so every review shown is still a buyer's. Without
+    JavaScript the button stays a link to /pages/review, which does the same
+    check by order number.
+  {%- endcomment -%}
+  <dialog class="ar-rvm" data-rvm data-api="{{ section.settings.api_url | escape }}" data-product="{{ product.handle | escape }}" aria-labelledby="ar-rvm-h-{{ section.id }}">
+    <form class="ar-rvm__form" data-rvm-form novalidate>
+      <div class="ar-rvm__head">
+        <h2 class="ar-rvm__h" id="ar-rvm-h-{{ section.id }}">Share your thoughts</h2>
+        <button type="button" class="ar-rvm__x" data-rvm-close aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        </button>
+      </div>
+      <p class="ar-rvm__req">* required fields</p>
+
+      <fieldset class="ar-rvm__stars">
+        <legend class="ar-rvm__label">Rate your experience *</legend>
+        <div class="ar-rv__row ar-rvm__row">
+          {%- for n in (1..5) reversed -%}
+            <input class="ar-rv__radio" type="radio" name="rating" value="{{ n }}" id="rvm-star-{{ n }}">
+            <label class="ar-rv__star ar-rvm__star" for="rvm-star-{{ n }}" aria-label="{{ n }} star{% if n > 1 %}s{% endif %}">{% render 'ar-star' %}</label>
+          {%- endfor -%}
+        </div>
+      </fieldset>
+
+      <label class="ar-rvm__field">
+        <span class="ar-rvm__label">Add a headline *</span>
+        <input type="text" name="title" maxlength="120" placeholder="Summarize your experience" required>
+      </label>
+
+      <label class="ar-rvm__field">
+        <span class="ar-rvm__label">Write a review *</span>
+        <textarea name="body" rows="5" maxlength="4000" placeholder="Tell us what you like or dislike" required></textarea>
+      </label>
+
+      <div class="ar-rvm__field">
+        <span class="ar-rvm__label">Add media <span class="ar-rvm__opt">(Optional)</span></span>
+        <div class="ar-rvm__media">
+          <span class="ar-rvm__note">Upload up to 4 photos</span>
+          <label class="ar-rvm__upload">
+            Upload
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-rvm-file>
+          </label>
+        </div>
+        <div class="ar-rv__thumbs" data-rvm-thumbs hidden></div>
+      </div>
+
+      <hr class="ar-rvm__rule">
+
+      <label class="ar-rvm__field">
+        <span class="ar-rvm__label">Your name *</span>
+        <span class="ar-rvm__help">This will appear publicly with your review</span>
+        <input type="text" name="name" maxlength="60" autocomplete="name" required>
+      </label>
+
+      <label class="ar-rvm__field">
+        <span class="ar-rvm__label">Your email address *</span>
+        <span class="ar-rvm__help">Use the email you ordered with. We check it against your order and send a thank-you there.</span>
+        <input type="email" name="email" autocomplete="email" required>
+      </label>
+
+      <p class="ar-rvm__error" data-rvm-error role="alert" hidden></p>
+
+      <div class="ar-rvm__foot">
+        <button type="submit" class="ar-rvm__send" data-rvm-send>Send</button>
+      </div>
+    </form>
+
+    <div class="ar-rvm__done" data-rvm-done hidden>
+      <h2 class="ar-rvm__h">Thank you</h2>
+      <p>Your review is in. It shows here once we have read it, and a thank-you with 15% off your next order is on its way to your inbox.</p>
+      <div class="ar-rvm__foot"><button type="button" class="ar-rvm__send" data-rvm-close>Close</button></div>
+    </div>
+  </dialog>
+  <script>
+    (function () {
+      var d = document.currentScript.previousElementSibling;
+      var api = (d.getAttribute('data-api') || '').replace(/\/$/, '');
+      if (!api || typeof d.showModal !== 'function') return;
+      var $ = function (s) { return d.querySelector(s); };
+      var form = $('[data-rvm-form]');
+      var photos = [];
+      var MAX = 4;
+
+      document.querySelectorAll('[data-rvm-open]').forEach(function (a) {
+        a.addEventListener('click', function (ev) { ev.preventDefault(); d.showModal(); });
+      });
+      d.querySelectorAll('[data-rvm-close]').forEach(function (b) { b.addEventListener('click', function () { d.close(); }); });
+      d.addEventListener('click', function (ev) { if (ev.target === d) d.close(); });
+
+      function error(msg) { var e = $('[data-rvm-error]'); e.textContent = msg || ''; e.hidden = !msg; }
+
+      var file = $('[data-rvm-file]');
+      var thumbs = $('[data-rvm-thumbs]');
+      function draw() {
+        thumbs.innerHTML = '';
+        photos.forEach(function (p, i) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ar-rv__thumb';
+          b.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+          var im = document.createElement('img');
+          im.src = 'data:' + p.type + ';base64,' + p.data;
+          im.alt = '';
+          b.appendChild(im);
+          b.addEventListener('click', function () { photos.splice(i, 1); draw(); });
+          thumbs.appendChild(b);
+        });
+        thumbs.hidden = !photos.length;
+      }
+      function shrink(f) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(f);
+          var im = new Image();
+          im.onload = function () {
+            var s = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(im.naturalWidth * s);
+            cv.height = Math.round(im.naturalHeight * s);
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(url);
+            resolve({ type: 'image/jpeg', data: cv.toDataURL('image/jpeg', 0.82).split(',')[1] });
+          };
+          im.onerror = reject;
+          im.src = url;
+        });
+      }
+      file.addEventListener('change', function () {
+        var fs = Array.prototype.slice.call(file.files || [], 0, MAX - photos.length);
+        file.value = '';
+        Promise.all(fs.map(shrink)).then(function (out) { photos = photos.concat(out).slice(0, MAX); draw(); })
+          .catch(function () { error('One of those photos could not be read. Try a JPEG or PNG.'); });
+      });
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        error('');
+        var rating = form.querySelector('input[name=rating]:checked');
+        if (!rating) return error('Choose from one to five stars.');
+        if (form.title.value.trim().length < 2) return error('Add a headline.');
+        if (form.body.value.trim().length < 2) return error('Write a line or two about it.');
+        if (!form.name.value.trim()) return error('Add your name.');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.value.trim())) return error('Add the email you ordered with.');
+        var btn = $('[data-rvm-send]');
+        btn.disabled = true;
+        btn.textContent = 'Sending';
+        fetch(api + '/api/review', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            product: d.getAttribute('data-product'),
+            rating: +rating.value,
+            title: form.title.value,
+            body: form.body.value,
+            name: form.name.value,
+            email: form.email.value,
+            photos: photos
+          })
+        })
+          .then(function (res) { return res.json().then(function (x) { return { ok: res.ok, x: x }; }); })
+          .then(function (r) {
+            if (!r.ok) throw new Error(r.x && r.x.error);
+            form.hidden = true;
+            $('[data-rvm-done]').hidden = false;
+          })
+          .catch(function (e) {
+            error((e && e.message) || 'That did not send. Please try again.');
+            btn.disabled = false;
+            btn.textContent = 'Send';
+          });
+      });
+    })();
+  </script>
+
+  {%- comment -%}
+    Review markup for Google, from the same published reviews the page
+    shows, so the stars in a search result and the cards on the page cannot
+    disagree. Product rich results accept a shop's own reviews as long as
+    they are real and visible on the page, which these are: only a buyer's
+    signed link can write one. It sits beside Shopify's own Product markup
+    from main-product under the same URL, which is how Google merges the two.
+  {%- endcomment -%}
+  {%- if own > 0 -%}
+  {%- assign own_avg = own_total | times: 1.0 | divided_by: own | round: 1 -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "@id": {{ request.origin | append: product.url | append: '#product' | json }},
+      "name": {{ product.title | json }},
+      "url": {{ request.origin | append: product.url | json }},
+      {%- if product.featured_image -%}
+      "image": {{ product.featured_image | image_url: width: 1200 | prepend: 'https:' | json }},
+      {%- endif -%}
+      "brand": { "@type": "Brand", "name": "Aura Running" },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": {{ own_avg | json }},
+        "reviewCount": {{ own }},
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "review": [
+        {%- assign first = true -%}
+        {%- for r in reviews -%}
+          {%- unless r.product.value.id == product.id -%}{%- continue -%}{%- endunless -%}
+          {%- unless first -%},{%- endunless -%}{%- assign first = false -%}
+          {
+            "@type": "Review",
+            "author": { "@type": "Person", "name": {{ r.author.value | json }} },
+            {%- if r.submitted_at != blank -%}"datePublished": {{ r.submitted_at.value | date: '%Y-%m-%d' | json }},{%- endif -%}
+            {%- if r.title != blank -%}"name": {{ r.title.value | json }},{%- endif -%}
+            "reviewBody": {{ r.body.value | json }},
+            "reviewRating": { "@type": "Rating", "ratingValue": {{ r.rating.value.rating | json }}, "bestRating": 5, "worstRating": 1 }
+          }
+        {%- endfor -%}
+      ]
+    }
+  </script>
+  {%- endif -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Reviews",
+  "tag": "div",
+  "class": "section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Reviews" },
+    { "type": "range", "id": "limit", "label": "Reviews shown", "min": 4, "max": 50, "step": 2, "default": 20 },
+    { "type": "text", "id": "api_url", "label": "Review service URL", "default": "https://aura-reviews.vercel.app" }
+  ],
+  "presets": [{ "name": "Reviews" }]
+}
+{% endschema %}

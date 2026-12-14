@@ -10,9 +10,10 @@
 {
   "sections": {
     "main": {
-      "type": "review-landing",
+      "type": "ar-review-form",
       "settings": {
-        "heading": "Tell Us How It Held Up"
+        "api_url": "https://aura-reviews.vercel.app",
+        "title": "Your review"
       }
     }
   },
