@@ -45,7 +45,7 @@
   endfor
 -%}
 
-{%- if true -%}
+{%- if section.settings.api_url != blank -%}
   {{ 'aura-reviews.css' | asset_url | stylesheet_tag }}
 
   {%- if count > 0 -%}{%- assign avg = total | times: 1.0 | divided_by: count | round: 1 -%}{%- endif -%}
@@ -373,7 +373,7 @@
   "settings": [
     { "type": "text", "id": "heading", "label": "Heading", "default": "Reviews" },
     { "type": "range", "id": "limit", "label": "Reviews shown", "min": 4, "max": 50, "step": 2, "default": 20 },
-    { "type": "text", "id": "api_url", "label": "Review service URL", "default": "https://aura-reviews.vercel.app" }
+    { "type": "text", "id": "api_url", "label": "Review service URL", "info": "Leave empty to hide reviews. The Vercel deployment of review-service, no trailing slash." }
   ],
   "presets": [{ "name": "Reviews" }]
 }

@@ -315,7 +315,7 @@
       "type": "ar-reviews",
       "settings": {
         "heading": "Reviews",
-        "api_url": "https://aura-reviews.vercel.app"
+        "api_url": ""
       }
     }
   },
