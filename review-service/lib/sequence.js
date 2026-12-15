@@ -118,6 +118,17 @@ export function displayName(c) {
 
 const sized = (url, w) => (url ? `${url}${url.includes("?") ? "&" : "?"}width=${w}` : "");
 
+// One photograph per ask, so four reminders never look like one email sent
+// four times. Shopify Files, cropped by the CDN.
+const F = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/";
+const WIDE = "&width=1200&height=500&crop=center";
+const PHOTO = {
+  review1: `${F}trail-running-socks-hero.jpg?v=1774639704${WIDE}`,
+  review2: `${F}100-mile-blister-prevention-hero.jpg?v=1774639709${WIDE}`,
+  review3: `${F}dolomites-runner-rear-view.jpg?v=1789173948${WIDE}`,
+  review4: `${F}marathon-runners-motion.png?v=1774639709${WIDE}`,
+};
+
 const COPY = {
   review1: {
     subject: (n) => (n > 1 ? "How did they hold up?" : "How did it hold up?"),
@@ -185,7 +196,7 @@ export function buildReview(step, order, items, address) {
   const html = render(
     "review",
     {
-      subject, headline, intro: copy.intro, preheader: copy.preheader,
+      subject, headline, intro: copy.intro, preheader: copy.preheader, photo: PHOTO[step],
       order_name: order.name, review_link: linked[0].plain,
       unsubscribe_link: unsubscribe, "shop.address.summary": address || "",
     },

@@ -30,7 +30,6 @@ SURFACE_100 = "#f0efed"
 LINE = "#e5e5e5"
 EARTH = "#000000"
 SAND = "#000000"
-HERO = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/hero-desktop-aura-running-august.jpg?v=1787082808&width=1200&height=640&crop=center"
 
 SANS = "Inter, Helvetica, Arial, sans-serif"
 MONO = "Inter, Helvetica, Arial, sans-serif"
@@ -51,7 +50,7 @@ SOCIAL = {
 STAR_ROW_CELLS = 5
 
 
-def wordmark(service=False):
+def wordmark(service=False, hero=None):
     """The logo, and set type behind it. Outlook and Gmail's images-off mode
     block an image by default, and the one thing that should survive that is
     who the email is from, so the alt text is styled to read as the wordmark
@@ -71,19 +70,35 @@ def wordmark(service=False):
             <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;padding:22px 24px;">
               <a href="{SHOP}" style="text-decoration:none;color:{INK};">{inner}</a>
             </td>
-          </tr>
+          </tr>""" + (f"""
           <tr>
             <td style="padding:0;font-size:0;line-height:0;">
-              <a href="{SHOP}"><img src="{HERO}" width="600" height="320" alt="Aura Running" style="display:block;width:100%;height:auto;border:0;outline:none;"></a>
+              <a href="{SHOP}"><img src="{hero}&width=1200&height=640&crop=center" width="600" height="320" alt="Aura Running" style="display:block;width:100%;height:auto;border:0;outline:none;"></a>
             </td>
-          </tr>"""
+          </tr>""" if hero else "")
 
 
 
 
 FILES = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/"
-PHOTO_CITY = FILES + "hydration-vest-motion.jpg?v=1774639707"
-PHOTO_PARK = FILES + "inner-thigh-chafing-hero.jpg?v=1774639707"
+# A different photograph for each email, all from Shopify Files, so the
+# sequence reads as a set rather than one picture sent nine times.
+IMG = {
+    "desert_runner": FILES + "runner-aura-anti-chafing.jpg?v=1787003302",
+    "balm_in_hand": FILES + "benefit-one-application.jpg?v=1786732831",
+    "balm_on_skin": FILES + "benefit-skin-conditioning.jpg?v=1786732830",
+    "stride_close": FILES + "benefit-friction-control.jpg?v=1786732830",
+    "stride_blur": FILES + "pillar-presence-runner-motion.jpg?v=1774639679",
+    "desert_sock": FILES + "pillar-protection-runner-sock-desert.jpg?v=1774639679",
+    "open_road": FILES + "weekly-mileage-hero.jpg?v=1774639704",
+    "trail_feet": FILES + "trail-running-socks-hero.jpg?v=1774639704",
+    "mountain_pair": FILES + "100-mile-blister-prevention-hero.jpg?v=1774639709",
+    "dolomites": FILES + "dolomites-runner-rear-view.jpg?v=1789173948",
+    "race_pack": FILES + "marathon-runners-motion.png?v=1774639709",
+}
+# The four review asks share one template; each step names its own photo.
+REVIEW_PHOTOS = {k: IMG[v] + "&width=1200&height=500&crop=center" for k, v in
+                 {"review1": "trail_feet", "review2": "mountain_pair", "review3": "dolomites", "review4": "race_pack"}.items()}
 
 
 PRODUCTS = [
@@ -149,17 +164,18 @@ def steps(top=32):
           </tr>"""
 
 
-def photo_wide(top=32):
+def photo_wide(src, top=32, crop=True):
+    src = f"{src}&width=1200&height=500&crop=center" if crop else src
     return f"""
           <tr>
             <td style="padding:{top}px 0 0;font-size:0;line-height:0;">
-              <img src="{PHOTO_PARK}&width=1200&height=500&crop=center" width="600" height="250" alt="" style="display:block;width:100%;height:auto;border:0;outline:none;">
+              <img src="{src}" width="600" height="250" alt="" style="display:block;width:100%;height:auto;border:0;outline:none;">
             </td>
           </tr>"""
 
 
-def photo_pair(top=36):
-    """Two squares side by side, the two runners from the site."""
+def photo_pair(a, b, top=36):
+    """Two squares side by side."""
     def cell(src, pad):
         return (
             f'<td width="50%" valign="top" style="width:50%;padding:{pad};font-size:0;line-height:0;">'
@@ -170,7 +186,7 @@ def photo_pair(top=36):
           <tr>
             <td style="padding:{top}px 24px 0;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
-                <tr>{cell(PHOTO_CITY, "0 6px 0 0")}{cell(PHOTO_PARK, "0 0 0 6px")}</tr>
+                <tr>{cell(a, "0 6px 0 0")}{cell(b, "0 0 0 6px")}</tr>
               </table>
             </td>
           </tr>"""
@@ -447,9 +463,8 @@ def review_item():
     )
     return f"""
           <!--ITEM-->
-          <tr><td style="padding:40px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:{LINE};">&nbsp;</div></td></tr>
           <tr>
-            <td style="padding:32px 24px 0;" align="center">
+            <td style="padding:28px 24px 0;" align="center">
               <img src="{{{{ image }}}}" width="280" alt="{{{{ title }}}}" style="display:block;width:280px;height:auto;border:0;outline:none;">
             </td>
           </tr>
@@ -489,20 +504,21 @@ def review_request():
         wordmark(service=True)
         + kicker("Order {{ order_name }}")
         + display("{{ headline }}")
-        + paragraph("{{ intro }}")
+        + review_item()
         + note(
             "Tap a star. The next page takes a line or two and, if you have one, a "
             "photo of it on a long run.",
-            top=20,
-        )
-        + photo_wide()
-        + review_item()
-        + button("Write a review", "{{ review_link }}", top=40)
+            top=16,
+        ).replace('<td style="', '<td align="center" style="', 1)
+        + rule(top=32)
+        + paragraph("{{ intro }}", top=28)
+        + button("Write a review", "{{ review_link }}")
         + note(
             "Every genuine review goes on the product page as written, whatever it "
             "scores.",
             top=20,
         )
+        + photo_wide("{{ photo }}", top=40, crop=False)
         + footer(marketing=True)
     )
     return page("{{ subject }}", "{{ preheader }}", body)
@@ -528,7 +544,7 @@ def social():
             "the race-day routines and what we are working on next."
         )
         + "".join(button(label, href, top=28 if i == 0 else 12) for i, (label, href) in enumerate(SOCIAL.items()))
-        + photo_pair()
+        + photo_pair(IMG["stride_close"], IMG["stride_blur"])
         + note(
             "Running in it? Tag us. We share the ones we love.",
             top=20,
@@ -551,19 +567,19 @@ def order_confirmation():
     two days later and the shipping email read as promised rather than as
     surprises."""
     body = (
-        wordmark()
+        wordmark(hero=IMG["desert_runner"])
         + kicker("Order {{ name }}")
         + display("{% if customer.first_name != blank %}Thank you, {{ customer.first_name }}.{% else %}Thank you.{% endif %}")
         + paragraph(
             "Your order is in and we are packing it now. You will get the tracking "
             "number the moment it ships."
         )
+        + steps()
         + button("View your order", "{{ order_status_url }}")
         + rule()
         + line_items()
         + totals()
         + address_block()
-        + steps()
         + footer()
     )
     return page(
@@ -612,7 +628,7 @@ def shipping_confirmation():
         + rule()
         + fulfilled_items()
         + address_block()
-        + photo_wide(top=40)
+        + photo_wide(IMG["open_road"], top=40)
         + footer()
     )
     return page(
@@ -629,7 +645,7 @@ def delivered():
     than making it, because nobody can say how it held up before it has
     played anything."""
     body = (
-        wordmark()
+        wordmark(hero=IMG["balm_in_hand"])
         + kicker("Order {{ name }}")
         + display("It has arrived.")
         + paragraph(
@@ -675,7 +691,7 @@ def review_thanks():
             </td>
           </tr>"""
     body = (
-        wordmark(service=True)
+        wordmark(service=True, hero=IMG["balm_on_skin"])
         + kicker("Order {{ order_name }}")
         + display("{{ headline }}")
         + paragraph(
@@ -686,7 +702,7 @@ def review_thanks():
         + note("Enter it at checkout. One use per customer, on anything in the shop.", top=12)
         + button("Use my 15% off", f"{SHOP}/discount/{{{{ code }}}}?redirect=/collections/all")
         + product_trio()
-        + photo_pair(top=40)
+        + photo_pair(IMG["desert_sock"], IMG["stride_blur"], top=40)
         + footer(marketing=True)
     )
     return page(
