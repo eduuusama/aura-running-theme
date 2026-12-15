@@ -45,8 +45,8 @@ export function render(name, values, items = null) {
   return fill(shell, values).replace("%%ITEMS%%", rows);
 }
 
-export async function send({ to, subject, html, text, headers, from }) {
-  if (config.dryRun) {
+export async function send({ to, subject, html, text, headers, from, force = false }) {
+  if (config.dryRun && !force) {
     console.log(`[dry run] would send "${subject}" to ${to}`);
     return { id: "dry-run" };
   }

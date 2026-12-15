@@ -1,12 +1,32 @@
 {
   "crons": [
-    { "path": "/api/cron", "schedule": "0 15 * * *" }
+    {
+      "path": "/api/cron",
+      "schedule": "0 15 * * *"
+    }
   ],
   "functions": {
-    "api/review.js": { "maxDuration": 30, "includeFiles": "{templates,assets}/**" },
-    "api/cron.js": { "maxDuration": 60, "includeFiles": "{templates,assets}/**" },
-    "api/step.js": { "maxDuration": 30, "includeFiles": "{templates,assets}/**" },
-    "api/lookup.js": { "maxDuration": 15 },
-    "api/unsubscribe.js": { "includeFiles": "{templates,assets}/**" }
+    "api/review.js": {
+      "maxDuration": 30,
+      "includeFiles": "{templates,assets}/**"
+    },
+    "api/cron.js": {
+      "maxDuration": 60,
+      "includeFiles": "{templates,assets}/**"
+    },
+    "api/step.js": {
+      "maxDuration": 30,
+      "includeFiles": "{templates,assets}/**"
+    },
+    "api/lookup.js": {
+      "maxDuration": 15
+    },
+    "api/unsubscribe.js": {
+      "includeFiles": "{templates,assets}/**"
+    },
+    "api/sample.js": {
+      "maxDuration": 30,
+      "includeFiles": "{templates,assets}/**"
+    }
   }
 }
