@@ -67,10 +67,13 @@ touches nothing else.
 
 1. **Shopify app.** Shopify admin > Settings > Apps > Develop apps (or the
    Dev Dashboard) > create an app on the Aura Running store with these Admin API
-   scopes: `read_orders`, `write_orders`, `read_customers`, `write_customers`,
+   scopes: `read_orders`, `read_all_orders`, `write_orders`, `read_customers`, `write_customers`,
    `read_products`, `write_products`, `read_files`, `write_files`,
    `read_metaobjects`, `write_metaobjects` (add `write_metaobject_definitions` only to run `npm run setup`).
    Install it. Keep the `shpat_` token, or the client id and secret.
+   `read_all_orders` matters: without it Shopify hides every order older
+   than 60 days, so "Write a review" and the lookup answer "could not find
+   that order" for any customer who bought more than two months ago.
 2. **Definitions.** `npm run setup` with `SHOPIFY_SHOP` and the token set.
    Creates the `aura_product_review` metaobject, the `aura.reviews` product list, and
    switches on Shopify's standard `reviews.rating` and `reviews.rating_count`.
