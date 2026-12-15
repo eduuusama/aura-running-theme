@@ -310,7 +310,7 @@
       "type": "ar-reviews",
       "settings": {
         "heading": "Reviews",
-        "api_url": ""
+        "api_url": "https://aura-reviews.vercel.app"
       }
     }
   },
@@ -318,9 +318,9 @@
     "main",
     "ingredients",
     "usage",
+    "reviews",
     "data",
     "faq",
-    "reviews",
     "related-products",
     "related"
   ]

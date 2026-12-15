@@ -67,10 +67,13 @@ touches nothing else.
 
 1. **Shopify app.** Shopify admin > Settings > Apps > Develop apps (or the
    Dev Dashboard) > create an app on the Aura Running store with these Admin API
-   scopes: `read_orders`, `write_orders`, `read_customers`, `write_customers`,
+   scopes: `read_orders`, `read_all_orders`, `write_orders`, `read_customers`, `write_customers`,
    `read_products`, `write_products`, `read_files`, `write_files`,
    `read_metaobjects`, `write_metaobjects` (add `write_metaobject_definitions` only to run `npm run setup`).
    Install it. Keep the `shpat_` token, or the client id and secret.
+   `read_all_orders` matters: without it Shopify hides every order older
+   than 60 days, so "Write a review" and the lookup answer "could not find
+   that order" for any customer who bought more than two months ago.
 2. **Definitions.** `npm run setup` with `SHOPIFY_SHOP` and the token set.
    Creates the `aura_product_review` metaobject, the `aura.reviews` product list, and
    switches on Shopify's standard `reviews.rating` and `reviews.rating_count`.
@@ -83,22 +86,21 @@ touches nothing else.
 5. **The page.** Shopify admin > Online Store > Pages > add "Review", handle
    `review`, template `page.review`, hidden from every menu. In the theme
    editor, set the section's *Review service URL* to the Vercel URL.
-6. **Logo in the Shopify emails.** Settings > Notifications > Customize
-   email templates > Logo: upload `assets/logo.png`,
-   width 220. The notification templates read it as `shop.email_logo_url`
-   and fall back to set type without it. Re-paste the five installed
-   templates, which predate the logo. The service's own emails carry the
-   logo inline and need nothing.
-7. **Delivered email.** Settings > Notifications > Shipping updates >
-   Delivered: paste `design/emails/delivered.liquid` and make sure it is on.
+6. **Logo.** Every email, Shopify's and the service's, loads the logo from
+   Shopify Files (`email-aura-logo.png`), never as an attachment: Apple Mail
+   shows an inline attachment a second time under the footer.
+7. **Shopify notifications.** Settings > Notifications, paste each from
+   `design/emails/`: Order confirmation (`order-confirmation.liquid`),
+   Shipping confirmation (`shipping-confirmation.liquid`), Shipping updates >
+   Delivered (`delivered.liquid`, and make sure it is on).
 8. **Shopify Flow** (free, Apps > Flow). Two workflows, each ending in
    **Send HTTP request**: method POST, URL `<PUBLIC_API_URL>/api/step`,
    headers `Content-Type: application/json` and `x-ar-flow-secret: <FLOW_SECRET>`.
    - *Aura Running social*: trigger **Order created** > Wait 2 days > request
      with body `{"order_id": "{{order.id}}", "step": "social"}`.
    - *Aura Running review asks*: trigger **Fulfillment event created** > condition
-     status is DELIVERED > Wait 1 day > request `"step": "review1"` > Wait 2
-     days > `"review2"` > Wait 2 days > `"review3"`, each with
+     status is DELIVERED > Wait 2 days > request `"step": "review1"` > Wait 2
+     days > `"review2"` > Wait 2 days > `"review3"` > Wait 5 days > `"review4"`, each with
      `"order_id": "{{order.id}}"`.
    Without Flow everything still goes, up to a day later, from the cron.
 9. **First run.** Set `DRY_RUN=true`, open `/api/cron` with the bearer token,

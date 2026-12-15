@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Order {{ name }} has shipped</title>
+<!--[if mso]>
+<noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+<![endif]-->
+<style>
+  :root { color-scheme: light; supported-color-schemes: light; }
+  body { margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  table { border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }
+  img { -ms-interpolation-mode:bicubic; }
+  a { text-decoration:none; }
+  /* The Journal cells cannot stack without this, and a media query is the
+     one thing that cannot be written inline. */
+  @media only screen and (max-width:600px) {
+    .ar-wrap { width:100% !important; }
+    .ar-stack { display:block !important; width:100% !important; padding:0 0 24px 0 !important; }
+    .ar-stack img { width:100% !important; height:auto !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#f0efed;">
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:#f0efed;">Your tracking number is inside.</div>
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#f0efed;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" class="ar-wrap" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;background-color:#ffffff;">
+
+          <tr>
+            <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;padding:22px 24px;">
+              <a href="https://aura-running.com" style="text-decoration:none;color:#000000;"><img src="https://cdn.shopify.com/s/files/1/0800/3577/4722/files/email-aura-logo.png?v=1797359736&width=440" width="220" height="36" alt="AURA RUNNING" style="display:block;width:220px;height:36px;border:0;outline:none;font-family:Inter, Helvetica, Arial, sans-serif;font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.08em;color:#000000;"></a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:#666666;">Order {{ name }}</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 24px 0;font-family:'EB Garamond', Garamond, Georgia, 'Times New Roman', serif;font-size:44px;line-height:46px;font-weight:400;font-style:italic;letter-spacing:-0.01em;color:#000000;">It is on its way.</td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:16px;line-height:24px;color:#000000;">Your order has left us. Follow it below. When it lands we will send a short note on getting the most out of it.</td>
+          </tr>
+          {% if fulfillment.tracking_numbers.size > 0 %}
+          <tr>
+            <td style="padding:28px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;border:1px solid #e5e5e5;">
+                <tr>
+                  <td align="center" style="padding:20px 24px 6px;font-family:Inter, Helvetica, Arial, sans-serif;font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:#666666;">{% if fulfillment.tracking_company != blank %}{{ fulfillment.tracking_company }} tracking number{% else %}Tracking number{% endif %}</td>
+                </tr>
+                {% for number in fulfillment.tracking_numbers %}
+                <tr>
+                  <td align="center" style="padding:0 24px 20px;font-family:Inter, Helvetica, Arial, sans-serif;font-size:22px;line-height:30px;letter-spacing:0.04em;color:#000000;word-break:break-all;">{{ number }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}{% if fulfillment.tracking_urls.size > 0 %}
+          <tr>
+            <td style="padding:28px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td align="center" bgcolor="#000000" style="background-color:#000000;">
+                    <a href="{{ fulfillment.tracking_urls.first }}" style="display:block;padding:18px 24px;font-family:Inter, Helvetica, Arial, sans-serif;font-size:11px;line-height:14px;letter-spacing:0.12em;text-transform:uppercase;color:#ffffff;text-decoration:none;">Track your parcel</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>{% else %}
+          <tr>
+            <td style="padding:28px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td align="center" bgcolor="#000000" style="background-color:#000000;">
+                    <a href="{{ order_status_url }}" style="display:block;padding:18px 24px;font-family:Inter, Helvetica, Arial, sans-serif;font-size:11px;line-height:14px;letter-spacing:0.12em;text-transform:uppercase;color:#ffffff;text-decoration:none;">View your order</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>{% endif %}
+          <tr><td style="padding:32px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:#e5e5e5;">&nbsp;</div></td></tr>
+          {% for f in fulfillment.fulfillment_line_items %}
+          <tr>
+            <td style="padding:24px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td width="72" valign="top" style="width:72px;padding-right:16px;">
+                    {% if f.line_item.image %}
+                      <img src="{{ f.line_item | img_url: '144x144', crop: 'center' }}" width="72" height="72" alt="{{ f.line_item.title | escape }}" style="display:block;width:72px;height:72px;border:0;outline:none;">
+                    {% endif %}
+                  </td>
+                  <td valign="top" style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:15px;line-height:22px;color:#000000;">
+                    {{ f.line_item.title }}
+                    <br><span style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#666666;">Qty {{ f.quantity }}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if shipping_address %}
+          <tr>
+            <td style="padding:32px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:#666666;">Shipping to</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:14px;line-height:21px;color:#000000;">
+              {{ shipping_address.name }}<br>{{ shipping_address.address1 }}{% if shipping_address.address2 != blank %}, {{ shipping_address.address2 }}{% endif %}<br>{{ shipping_address.city }}{% if shipping_address.province_code != blank %}, {{ shipping_address.province_code }}{% endif %} {{ shipping_address.zip }}<br>{{ shipping_address.country }}
+            </td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td style="padding:40px 0 0;font-size:0;line-height:0;">
+              <img src="https://cdn.shopify.com/s/files/1/0800/3577/4722/files/weekly-mileage-hero.jpg?v=1774639704&width=1200&height=500&crop=center" width="600" height="250" alt="" style="display:block;width:100%;height:auto;border:0;outline:none;">
+            </td>
+          </tr>
+          <tr><td style="padding:40px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:#e5e5e5;">&nbsp;</div></td></tr>
+          <tr>
+            <td style="padding:24px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;color:#000000;">Anti-chafe balm for long distance runners.</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:11px;line-height:18px;letter-spacing:0.085em;text-transform:uppercase;">
+              <a href="https://aura-running.com/collections/all" style="color:#666666;text-decoration:none;">Shop</a>
+              <span style="color:#999999;">&nbsp;&middot;&nbsp;</span>
+              <a href="https://aura-running.com/blogs/editorial" style="color:#666666;text-decoration:none;">Editorial</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px 40px;font-family:Inter, Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#999999;">
+              {{ shop.address.summary }}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
