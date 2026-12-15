@@ -12,15 +12,18 @@
   phone picture is often 5MB or more and the service runs on Vercel, which
   refuses a request over 4.5MB.
 
-  With no token, from the Write a review button on a product page, it asks
-  for the order number and email, and the service hands back the same signed
-  links. It is not in any menu.
+  With no token (?p=<handle>, from Write a review on a product page) the same
+  form shows with order number and email under it. On send it asks
+  api/lookup for the signed link to that product on that order, then posts
+  the review with it, so only a buyer can review. It is not in any menu.
 {%- endcomment -%}
 
 <div class="ar-ed ar-rv" data-api="{{ section.settings.api_url | strip }}">
-  <section class="ar-ed__block ar-ed__block--mast">
+  <section class="ar-ed__block ar-ed__block--mast ar-rv__mast">
     <div class="ar-ed__wrap">
+      <p class="ar-m ar-mute">{{ section.settings.kicker }}</p>
       <h1 class="ar-ed__title">{{ section.settings.title }}</h1>
+      <p class="ar-rv__intro">{{ section.settings.intro }}</p>
     </div>
   </section>
 
@@ -33,20 +36,6 @@
           <a class="ar-rv__btn" href="{{ routes.all_products_collection_url }}">Shop Aura</a>
         </div>
 
-        <form class="ar-rv__form ar-rv__lookup" data-rv-lookup hidden novalidate>
-          <p class="ar-rv__lead">{{ section.settings.lookup_text }}</p>
-          <label class="ar-rv__field">
-            <span class="ar-m ar-mute">Order number</span>
-            <input type="text" name="order" inputmode="numeric" autocomplete="off" placeholder="#1001" required>
-          </label>
-          <label class="ar-rv__field">
-            <span class="ar-m ar-mute">Email you ordered with</span>
-            <input type="email" name="email" autocomplete="email" required>
-          </label>
-          <p class="ar-rv__error" data-rv-lookup-error role="alert" hidden></p>
-          <button type="submit" class="ar-rv__btn" data-rv-lookup-submit>Find my order</button>
-          <ul class="ar-rv__picks" data-rv-picks role="list" hidden></ul>
-        </form>
 
         <form class="ar-rv__form" data-rv-form hidden novalidate>
           <div class="ar-rv__product">
@@ -89,6 +78,18 @@
             </label>
           </div>
 
+          <div class="ar-rv__verify" data-rv-verify hidden>
+            <p class="ar-rv__fine">{{ section.settings.verify_text }}</p>
+            <label class="ar-rv__field">
+              <span class="ar-m ar-mute">Order number</span>
+              <input type="text" name="order" inputmode="numeric" autocomplete="off" placeholder="#1001">
+            </label>
+            <label class="ar-rv__field">
+              <span class="ar-m ar-mute">Email you ordered with</span>
+              <input type="email" name="email" autocomplete="email">
+            </label>
+          </div>
+
           <p class="ar-rv__error" data-rv-error role="alert" hidden></p>
 
           <button type="submit" class="ar-rv__btn" data-rv-submit>Send review</button>
@@ -105,9 +106,13 @@
   </section>
 </div>
 
+{%- comment -%} Title and picture of every product, so the page names what is being reviewed without fetching it. {%- endcomment -%}
+<script type="application/json" data-rv-products>
+  { {%- for p in collections.all.products limit: 50 -%}{{ p.handle | json }}: { "title": {{ p.title | json }}, "image": {{ p.featured_image | image_url: width: 560 | json }} }{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} }
+</script>
 <script>
   (function () {
-    var root = document.currentScript.previousElementSibling;
+    var root = document.currentScript.previousElementSibling.previousElementSibling;
     var api = (root.getAttribute('data-api') || '').replace(/\/$/, '');
     var q = new URLSearchParams(location.search);
     var token = q.get('t') || '';
@@ -123,23 +128,31 @@
 
     var c = claim();
     if (!api) { $('[data-rv-missing]').hidden = false; return; }
-    if (!c || !c.h) { lookup(); return; }
+    // Without an email link the same form shows, with the order number and
+    // email underneath: the review is only saved once those match a real
+    // order, so the page needs no second step.
+    var verify = !(c && c.h);
+    var handle = verify ? (q.get('p') || '{{ section.settings.default_product.handle | default: "aura-full" }}') : c.h;
     form.hidden = false;
-
-    $('[data-rv-by]').textContent = (c.a || 'Verified buyer') + (c.n ? ' · Order ' + c.n : '');
-    $('[data-rv-back]').href = '/products/' + encodeURIComponent(c.h);
-    fetch('/products/' + encodeURIComponent(c.h) + '.js')
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (p) {
-        if (!p) return;
-        $('[data-rv-title]').textContent = p.title;
-        if (p.featured_image) {
-          var img = $('[data-rv-img]');
-          img.src = p.featured_image + (p.featured_image.indexOf('?') > -1 ? '&' : '?') + 'width=560';
-          img.alt = p.title;
-          img.hidden = false;
-        }
-      });
+    if (verify) {
+      $('[data-rv-verify]').hidden = false;
+      $('[data-rv-by]').textContent = 'Verified buyers only';
+    } else {
+      $('[data-rv-by]').textContent = (c.a || 'Verified buyer') + (c.n ? ' · Order ' + c.n : '');
+    }
+    $('[data-rv-back]').href = '/products/' + encodeURIComponent(handle);
+    var known = {};
+    try { known = JSON.parse(document.querySelector('[data-rv-products]').textContent); } catch (e) {}
+    var p = known[handle];
+    if (p) {
+      $('[data-rv-title]').textContent = p.title;
+      if (p.image) {
+        var img = $('[data-rv-img]');
+        img.src = p.image;
+        img.alt = p.title;
+        img.hidden = false;
+      }
+    }
 
     var r = parseInt(q.get('r'), 10);
     if (r >= 1 && r <= 5) form.querySelector('#rv-star-' + r).checked = true;
@@ -205,15 +218,25 @@
       var body = form.body.value.trim();
       if (!rating) return error('Choose from one to five stars.');
       if (body.length < 2) return error('Write a line or two about it.');
+      if (verify && (!form.order.value.trim() || form.email.value.indexOf('@') < 1)) return error('Add your order number and the email you ordered with.');
       var btn = $('[data-rv-submit]');
       btn.disabled = true;
       btn.textContent = 'Sending';
-      fetch(api + '/api/review', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ t: token, rating: +rating.value, title: form.title.value, body: body, photos: photos })
-      })
-        .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, d: d }; }); })
+      var post = function (url, data) {
+        return fetch(api + url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) })
+          .then(function (res) { return res.json().then(function (d) { if (!res.ok) throw new Error(d && d.error); return d; }); });
+      };
+      var signed = verify
+        ? post('/api/lookup', { order: form.order.value, email: form.email.value }).then(function (d) {
+            var items = d.items || [];
+            var it = items.filter(function (i) { return i.handle === handle; })[0];
+            if (!it) throw new Error('That order does not include this product.');
+            return new URL(it.url).searchParams.get('t');
+          })
+        : Promise.resolve(token);
+      signed
+        .then(function (t) { return post('/api/review', { t: t, rating: +rating.value, title: form.title.value, body: body, photos: photos }); })
+        .then(function (d) { return { ok: true, d: d }; })
         .then(function (x) {
           if (!x.ok) throw new Error(x.d && x.d.error);
           form.hidden = true;
@@ -227,54 +250,6 @@
         });
     });
 
-    // No link: find the order by its number and email, then hand over the
-    // same signed links the review emails carry.
-    function lookup() {
-      var lf = $('[data-rv-lookup]');
-      var want = q.get('p') || '';
-      lf.hidden = false;
-      var err = $('[data-rv-lookup-error]');
-      lf.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        err.hidden = true;
-        var btn = $('[data-rv-lookup-submit]');
-        btn.disabled = true;
-        fetch(api + '/api/lookup', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ order: lf.order.value, email: lf.email.value })
-        })
-          .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, d: d }; }); })
-          .then(function (x) {
-            btn.disabled = false;
-            if (!x.ok) throw new Error(x.d && x.d.error);
-            var items = x.d.items || [];
-            var match = items.filter(function (it) { return it.handle === want; })[0];
-            if (match) { location.href = match.url; return; }
-            if (items.length === 1) { location.href = items[0].url; return; }
-            var ul = $('[data-rv-picks]');
-            ul.innerHTML = '';
-            items.forEach(function (it) {
-              var li = document.createElement('li');
-              var a = document.createElement('a');
-              a.className = 'ar-rv__pick';
-              a.href = it.url;
-              if (it.image) { var im = document.createElement('img'); im.src = it.image; im.alt = ''; a.appendChild(im); }
-              var sp = document.createElement('span');
-              sp.textContent = 'Review ' + it.title;
-              a.appendChild(sp);
-              li.appendChild(a);
-              ul.appendChild(li);
-            });
-            ul.hidden = false;
-          })
-          .catch(function (e) {
-            btn.disabled = false;
-            err.textContent = (e && e.message) || 'That did not work. Please try again.';
-            err.hidden = false;
-          });
-      });
-    }
   })();
 </script>
 
@@ -285,11 +260,14 @@
   "class": "section",
   "settings": [
     { "type": "text", "id": "api_url", "label": "Review service URL", "info": "The Vercel deployment of review-service, without a trailing slash." },
-    { "type": "text", "id": "title", "label": "Title", "default": "Your review" },
+    { "type": "text", "id": "kicker", "label": "Kicker", "default": "Reviews" },
+    { "type": "text", "id": "title", "label": "Title", "default": "How did it hold up?" },
+    { "type": "text", "id": "intro", "label": "Intro", "default": "Tell the next runner what it was like on the long run. A star, a line and a photo takes about a minute." },
+    { "type": "product", "id": "default_product", "label": "Product when the link names none" },
+    { "type": "text", "id": "verify_text", "label": "Verify message", "default": "Reviews come from people who bought. Add your order number and the email you ordered with so we can match it." },
     { "type": "text", "id": "body_placeholder", "label": "Review placeholder", "default": "Where you ran in it, how long, and how it held up." },
     { "type": "text", "id": "fine_print", "label": "Fine print", "default": "Your first name and last initial appear beside your review. Every genuine review is published as written, whatever it scores." },
     { "type": "text", "id": "thanks_text", "label": "Thank you message", "default": "Thank you. It will be on the product page shortly." },
-    { "type": "text", "id": "lookup_text", "label": "Order lookup message", "default": "Reviews come from people who bought. Enter your order number and the email you ordered with." },
     { "type": "text", "id": "missing_text", "label": "No link message", "default": "This page opens from the link in your review email. If you have lost it, reply to any of our emails and we will send it again." }
   ],
   "presets": [{ "name": "Review form" }]

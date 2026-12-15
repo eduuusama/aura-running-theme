@@ -2,7 +2,7 @@
 //
 //   POST /api/step
 //   x-ee-flow-secret: <FLOW_SECRET>
-//   { "order_id": "{{order.id}}", "step": "social" | "review1" | "review2" | "review3" }
+//   { "order_id": "{{order.id}}", "step": "social" | "review1" | "review2" | "review3" | "review4" }
 //
 // Flow's own Wait steps do the timing, so this sends the step it is asked
 // for as long as the order's record allows it: never twice, never a reminder

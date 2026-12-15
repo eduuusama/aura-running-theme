@@ -157,6 +157,8 @@
       </div>
       <p class="ar-rvm__req">* required fields</p>
 
+      <div class="ar-rvm__cols">
+      <div class="ar-rvm__col">
       <fieldset class="ar-rvm__stars">
         <legend class="ar-rvm__label">Rate your experience *</legend>
         <div class="ar-rv__row ar-rvm__row">
@@ -177,6 +179,9 @@
         <textarea name="body" rows="5" maxlength="4000" placeholder="Tell us what you like or dislike" required></textarea>
       </label>
 
+      </div>
+
+      <div class="ar-rvm__col">
       <div class="ar-rvm__field">
         <span class="ar-rvm__label">Add media <span class="ar-rvm__opt">(Optional)</span></span>
         <div class="ar-rvm__media">
@@ -189,19 +194,22 @@
         <div class="ar-rv__thumbs" data-rvm-thumbs hidden></div>
       </div>
 
-      <hr class="ar-rvm__rule">
-
+      <div class="ar-rvm__who">
       <label class="ar-rvm__field">
         <span class="ar-rvm__label">Your name *</span>
         <span class="ar-rvm__help">This will appear publicly with your review</span>
-        <input type="text" name="name" maxlength="60" autocomplete="name" required>
+        <input type="text" name="name" maxlength="60" autocomplete="name" placeholder="Shown publicly" required>
       </label>
 
       <label class="ar-rvm__field">
         <span class="ar-rvm__label">Your email address *</span>
         <span class="ar-rvm__help">Use the email you ordered with. We check it against your order and send a thank-you there.</span>
-        <input type="email" name="email" autocomplete="email" required>
+        <input type="email" name="email" autocomplete="email" placeholder="Your order email" required>
       </label>
+      </div>
+
+      </div>
+      </div>
 
       <p class="ar-rvm__error" data-rvm-error role="alert" hidden></p>
 
