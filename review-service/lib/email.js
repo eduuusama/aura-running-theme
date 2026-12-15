@@ -13,14 +13,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const load = (name) => fs.readFileSync(path.join(here, "..", "templates", name), "utf8");
 const TEMPLATES = { review: load("review-request.html"), social: load("social.html"), thanks: load("review-thanks.html") };
 
-// The wordmark travels inside every email as an inline attachment, so the
-// <img src="cid:aura-logo"> in the shell needs no image host.
-const LOGO = {
-  filename: "aura.png",
-  content: fs.readFileSync(path.join(here, "..", "assets", "logo.png")).toString("base64"),
-  content_id: "aura-logo",
-};
-
 const escape = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -64,7 +56,6 @@ export async function send({ to, subject, html, text, headers, from, force = fal
       html,
       text,
       headers,
-      attachments: html && html.includes("cid:aura-logo") ? [LOGO] : undefined,
     }),
   });
   const data = await res.json().catch(() => ({}));

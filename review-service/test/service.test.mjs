@@ -30,24 +30,28 @@ const order = (over = {}) => ({
 });
 const withLog = (log, over = {}) => order({ emails: { value: JSON.stringify(log) }, ...over });
 
-test("the sequence: social at two days, review a day after delivery, reminders two days apart", () => {
+test("the sequence: social at two days, review two days after delivery, reminders 2, 2 then 5 days apart", () => {
   assert.equal(dueStep(order(), T0 + 1 * DAY), null);
   assert.equal(dueStep(order(), T0 + 2 * DAY), "social");
 
   const shipped = { fulfillments: [{ createdAt: iso(T0 + 1 * DAY), deliveredAt: iso(T0 + 4 * DAY) }] };
   const afterSocial = withLog({ social: iso(T0 + 2 * DAY) }, shipped);
-  assert.equal(dueStep(afterSocial, T0 + 4.5 * DAY), null);
-  assert.equal(dueStep(afterSocial, T0 + 5 * DAY), "review1");
+  assert.equal(dueStep(afterSocial, T0 + 5 * DAY), null);
+  assert.equal(dueStep(afterSocial, T0 + 6 * DAY), "review1");
 
-  const r1 = withLog({ social: iso(T0 + 2 * DAY), review1: iso(T0 + 5 * DAY) }, shipped);
-  assert.equal(dueStep(r1, T0 + 6 * DAY), null);
-  assert.equal(dueStep(r1, T0 + 7 * DAY), "review2");
+  const r1 = withLog({ social: iso(T0 + 2 * DAY), review1: iso(T0 + 6 * DAY) }, shipped);
+  assert.equal(dueStep(r1, T0 + 7 * DAY), null);
+  assert.equal(dueStep(r1, T0 + 8 * DAY), "review2");
 
-  const r2 = withLog({ social: "x", review1: iso(T0 + 5 * DAY), review2: iso(T0 + 7 * DAY) }, shipped);
-  assert.equal(dueStep(r2, T0 + 9 * DAY), "review3");
+  const r2 = withLog({ social: "x", review1: iso(T0 + 6 * DAY), review2: iso(T0 + 8 * DAY) }, shipped);
+  assert.equal(dueStep(r2, T0 + 10 * DAY), "review3");
 
-  const r3 = withLog({ social: "x", review1: "x", review2: "x", review3: iso(T0 + 9 * DAY) }, shipped);
-  assert.equal(dueStep(r3, T0 + 30 * DAY), null);
+  const r3 = withLog({ social: "x", review1: "x", review2: "x", review3: iso(T0 + 10 * DAY) }, shipped);
+  assert.equal(dueStep(r3, T0 + 13 * DAY), null);
+  assert.equal(dueStep(r3, T0 + 15 * DAY), "review4");
+
+  const r4 = withLog({ social: "x", review1: "x", review2: "x", review3: "x", review4: iso(T0 + 15 * DAY) }, shipped);
+  assert.equal(dueStep(r4, T0 + 60 * DAY), null);
 });
 
 test("no delivery scan: the first ask waits seven days from shipping", () => {
@@ -82,7 +86,7 @@ test("one row per product, refunded, service and draft lines left out", () => {
 });
 
 test("each review email fills every placeholder, with its own headline, and five links per product", () => {
-  for (const step of ["review1", "review2", "review3"]) {
+  for (const step of ["review1", "review2", "review3", "review4"]) {
     const { html, text, subject } = buildReview(step, order(), [product("1", "red-rings"), product("5", "ibiza")], "1 Main St");
     assert.ok(!/{{/.test(html), `${step}: no placeholder left`);
     assert.equal((html.match(/pages\/review\?t=[^"&]+&amp;r=\d/g) || []).length, 10);
@@ -91,7 +95,8 @@ test("each review email fills every placeholder, with its own headline, and five
     assert.doesNotMatch(html + text + subject, /—/);
     if (step === "review1") assert.match(html, /Thank you, Sam\./);
     if (step === "review2") assert.match(html, /Got a photo of it\?/);
-    if (step === "review3") assert.match(html, /One last ask\./);
+    if (step === "review3") assert.match(html, /Help the next runner decide\./);
+    if (step === "review4") assert.match(html, /One last ask\./);
   }
   const { html } = buildReview("review1", order(), [product("1", "red-rings")], "");
   const t = html.match(/review\?t=([^"&]+)/)[1];

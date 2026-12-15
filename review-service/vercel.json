@@ -8,25 +8,25 @@
   "functions": {
     "api/review.js": {
       "maxDuration": 30,
-      "includeFiles": "{templates,assets}/**"
+      "includeFiles": "templates/**"
     },
     "api/cron.js": {
       "maxDuration": 60,
-      "includeFiles": "{templates,assets}/**"
+      "includeFiles": "templates/**"
     },
     "api/step.js": {
       "maxDuration": 30,
-      "includeFiles": "{templates,assets}/**"
+      "includeFiles": "templates/**"
     },
     "api/lookup.js": {
       "maxDuration": 15
     },
     "api/unsubscribe.js": {
-      "includeFiles": "{templates,assets}/**"
+      "includeFiles": "templates/**"
     },
     "api/sample.js": {
       "maxDuration": 30,
-      "includeFiles": "{templates,assets}/**"
+      "includeFiles": "templates/**"
     }
   }
 }

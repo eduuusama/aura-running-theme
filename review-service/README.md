@@ -83,22 +83,21 @@ touches nothing else.
 5. **The page.** Shopify admin > Online Store > Pages > add "Review", handle
    `review`, template `page.review`, hidden from every menu. In the theme
    editor, set the section's *Review service URL* to the Vercel URL.
-6. **Logo in the Shopify emails.** Settings > Notifications > Customize
-   email templates > Logo: upload `assets/logo.png`,
-   width 220. The notification templates read it as `shop.email_logo_url`
-   and fall back to set type without it. Re-paste the five installed
-   templates, which predate the logo. The service's own emails carry the
-   logo inline and need nothing.
-7. **Delivered email.** Settings > Notifications > Shipping updates >
-   Delivered: paste `design/emails/delivered.liquid` and make sure it is on.
+6. **Logo.** Every email, Shopify's and the service's, loads the logo from
+   Shopify Files (`email-aura-logo.png`), never as an attachment: Apple Mail
+   shows an inline attachment a second time under the footer.
+7. **Shopify notifications.** Settings > Notifications, paste each from
+   `design/emails/`: Order confirmation (`order-confirmation.liquid`),
+   Shipping confirmation (`shipping-confirmation.liquid`), Shipping updates >
+   Delivered (`delivered.liquid`, and make sure it is on).
 8. **Shopify Flow** (free, Apps > Flow). Two workflows, each ending in
    **Send HTTP request**: method POST, URL `<PUBLIC_API_URL>/api/step`,
    headers `Content-Type: application/json` and `x-ar-flow-secret: <FLOW_SECRET>`.
    - *Aura Running social*: trigger **Order created** > Wait 2 days > request
      with body `{"order_id": "{{order.id}}", "step": "social"}`.
    - *Aura Running review asks*: trigger **Fulfillment event created** > condition
-     status is DELIVERED > Wait 1 day > request `"step": "review1"` > Wait 2
-     days > `"review2"` > Wait 2 days > `"review3"`, each with
+     status is DELIVERED > Wait 2 days > request `"step": "review1"` > Wait 2
+     days > `"review2"` > Wait 2 days > `"review3"` > Wait 5 days > `"review4"`, each with
      `"order_id": "{{order.id}}"`.
    Without Flow everything still goes, up to a day later, from the cron.
 9. **First run.** Set `DRY_RUN=true`, open `/api/cron` with the bearer token,

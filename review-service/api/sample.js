@@ -40,6 +40,7 @@ export default async function handler(req, res) {
       buildReview("review1", ORDER, [PRODUCT], address),
       buildReview("review2", ORDER, [PRODUCT], address),
       buildReview("review3", ORDER, [PRODUCT], address),
+      buildReview("review4", ORDER, [PRODUCT], address),
       buildSocial(ORDER, address),
       buildThanks(ORDER, config.thanksCode || "REVIEW15", address),
     ];

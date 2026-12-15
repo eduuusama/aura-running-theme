@@ -1,10 +1,14 @@
 // The emails after the receipt, one order at a time.
 //
 //   social    two days after the order: where we post, nothing for sale
-//   review1   a day after the carrier says delivered, or seven after it
+//   review1   two days after the carrier says delivered, or seven after it
 //             shipped if no delivery scan ever comes back
 //   review2   two days after review1, for whatever is still unreviewed
-//   review3   two days after review2, the last ask
+//   review3   two days after review2
+//   review4   five days after review3, the last ask
+//
+// Each ask goes only while something on the order is unreviewed. Once every
+// product has a review the remaining asks are recorded as skipped.
 //
 // The receipt, the shipping email and the delivered email are Shopify's own
 // notifications and are not sent from here.
@@ -91,9 +95,9 @@ export function dueStep(order, now = Date.now()) {
     if (!d && s && now >= t(s) + config.reviewAfterShipped * DAY - SLACK) return "review1";
     return null;
   }
-  for (const [prev, step] of [["review1", "review2"], ["review2", "review3"]]) {
+  for (const [prev, step, gap] of [["review1", "review2", config.reminderGap], ["review2", "review3", config.reminderGap], ["review3", "review4", config.lastGap]]) {
     if (log[step]) continue;
-    return log[prev] && now >= t(log[prev]) + config.reminderGap * DAY - SLACK ? step : null;
+    return log[prev] && now >= t(log[prev]) + gap * DAY - SLACK ? step : null;
   }
   return null;
 }
@@ -130,6 +134,13 @@ const COPY = {
     preheader: "A star, a line and a photo takes about a minute.",
   },
   review3: {
+    subject: () => "Help the next runner decide",
+    headline: () => "Help the next runner decide.",
+    intro:
+      "Most runners find us through someone else's honest word. Yours, good or bad, goes on the product page exactly as written.",
+    preheader: "Good or bad, it goes on the page as written.",
+  },
+  review4: {
     subject: () => "One last ask",
     headline: () => "One last ask.",
     intro:
@@ -284,6 +295,7 @@ export async function sendStep(order, step) {
   if (log[step]) return { order: order.name, step, result: "already sent" };
   if (step === "review2" && !log.review1) return { order: order.name, step, result: "review1 not sent yet" };
   if (step === "review3" && !log.review2) return { order: order.name, step, result: "review2 not sent yet" };
+  if (step === "review4" && !log.review3) return { order: order.name, step, result: "review3 not sent yet" };
   if (order.cancelledAt) return { order: order.name, step, result: "cancelled" };
   if (!order.email) return { order: order.name, step, result: "no email" };
 
@@ -326,10 +338,10 @@ query Orders($q: String!, $after: String) {
   }
 }`;
 
-// The daily sweep. Finished orders carry the email-review3 tag and drop out
+// The daily sweep. Finished orders carry the email-review4 tag and drop out
 // of the query, so it only ever reads orders still somewhere in the sequence.
 export async function sweep(now = Date.now()) {
-  const q = `created_at:>=${config.startDate} -status:cancelled -tag:email-review3`;
+  const q = `created_at:>=${config.startDate} -status:cancelled -tag:email-review4`;
   const out = [];
   let after = null;
   do {

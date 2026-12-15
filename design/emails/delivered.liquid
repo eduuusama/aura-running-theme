@@ -35,7 +35,7 @@
 
           <tr>
             <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;padding:22px 24px;">
-              <a href="https://aura-running.com" style="text-decoration:none;color:#000000;">{% if shop.email_logo_url != blank %}<img src="{{ shop.email_logo_url }}" width="220" height="36" alt="AURA RUNNING" style="display:block;width:220px;height:36px;border:0;outline:none;font-family:Inter, Helvetica, Arial, sans-serif;font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.08em;color:#000000;">{% else %}<span style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.08em;color:#000000;">AURA RUNNING</span>{% endif %}</a>
+              <a href="https://aura-running.com" style="text-decoration:none;color:#000000;"><img src="https://cdn.shopify.com/s/files/1/0800/3577/4722/files/email-aura-logo.png?v=1797359736&width=440" width="220" height="36" alt="AURA RUNNING" style="display:block;width:220px;height:36px;border:0;outline:none;font-family:Inter, Helvetica, Arial, sans-serif;font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.08em;color:#000000;"></a>
             </td>
           </tr>
           <tr>
@@ -53,7 +53,7 @@
             <td style="padding:16px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:16px;line-height:24px;color:#000000;">Take it out of the box and put it in your running bag. Apply it before your next long run.</td>
           </tr>
           <tr>
-            <td style="padding:20px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;color:#666666;">Tomorrow we will ask how it held up. A line and a photo is all it takes.</td>
+            <td style="padding:20px 24px 0;font-family:Inter, Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;color:#666666;">In a couple of days we will ask how it held up. A line and a photo is all it takes.</td>
           </tr>
           <tr>
             <td style="padding:28px 24px 0;">
@@ -75,29 +75,20 @@
             </td>
           </tr>
           <tr><td style="padding:32px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:#e5e5e5;">&nbsp;</div></td></tr>
-          {% for line in fulfillment.line_items %}
+          {% for f in fulfillment.fulfillment_line_items %}
           <tr>
             <td style="padding:24px 24px 0;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
                 <tr>
                   <td width="72" valign="top" style="width:72px;padding-right:16px;">
-                    {% if line.image %}
-                      <img src="{{ line | img_url: '144x144', crop: 'center' }}" width="72" height="72" alt="{{ line.title | escape }}" style="display:block;width:72px;height:72px;border:0;outline:none;">
-                    {% else %}
-                      <div style="width:72px;height:72px;background-color:#f0efed;">&nbsp;</div>
+                    {% if f.line_item.image %}
+                      <img src="{{ f.line_item | img_url: '144x144', crop: 'center' }}" width="72" height="72" alt="{{ f.line_item.title | escape }}" style="display:block;width:72px;height:72px;border:0;outline:none;">
                     {% endif %}
                   </td>
                   <td valign="top" style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:15px;line-height:22px;color:#000000;">
-                    {{ line.title }}
-                    {% if line.variant.title != 'Default Title' %}<br><span style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#666666;">{{ line.variant.title }}</span>{% endif %}
-                    <br><span style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#666666;">Qty {{ line.quantity }}</span>
-                    {% for p in line.properties %}
-                      {% unless p.last == blank or p.first contains '_' %}
-                        <br><span style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:13px;line-height:19px;color:#666666;">{{ p.first }}: {% if p.last contains '/uploads/' %}<a href="{{ p.last }}" style="color:#666666;">{{ p.last | split: '/' | last }}</a>{% else %}{{ p.last }}{% endif %}</span>
-                      {% endunless %}
-                    {% endfor %}
+                    {{ f.line_item.title }}
+                    <br><span style="font-family:Inter, Helvetica, Arial, sans-serif;font-size:12px;line-height:18px;color:#666666;">Qty {{ f.quantity }}</span>
                   </td>
-                  <td width="80" valign="top" align="right" style="width:80px;font-family:Inter, Helvetica, Arial, sans-serif;font-size:14px;line-height:22px;color:#000000;">{{ line.line_price | money }}</td>
                 </tr>
               </table>
             </td>

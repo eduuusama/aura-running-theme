@@ -54,6 +54,7 @@ test("nothing is sent twice, out of order, or to someone who opted out", async (
   calls.length = 0;
   assert.equal((await sendStep(order({ review2: "x", review1: "x" }), "review2")).result, "already sent");
   assert.equal((await sendStep(order({}), "review3")).result, "review2 not sent yet");
+  assert.equal((await sendStep(order({ review1: "x", review2: "x" }), "review4")).result, "review3 not sent yet");
   assert.equal((await sendStep(order({}, ["no-review-emails"]), "social")).result, "opted out");
   assert.equal(calls.filter((c) => c.url.includes("resend")).length, 0);
 });
@@ -70,6 +71,6 @@ test("the sample endpoint refuses a bad secret and never signs a link", async ()
   calls.length = 0;
   const ok = await out({ method: "POST", headers: { authorization: "Bearer cron-secret" }, body: { to: "me@example.com" } });
   assert.equal(ok.code, 200);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
   for (const c of calls) assert.ok(!/review\?t=/.test(c.body.html), "no signed token in a sample");
 });

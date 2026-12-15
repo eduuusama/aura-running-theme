@@ -39,7 +39,9 @@ SERIF = "'EB Garamond', Garamond, Georgia, 'Times New Roman', serif"
 SHOP = "https://aura-running.com"
 BRAND_LINE = "Anti-chafe balm for long distance runners."
 LOGO_W, LOGO_H = 220, 36
-SERVICE_LOGO = "cid:aura-logo"
+# Hosted on Shopify's CDN, never attached. An inline (cid) attachment shows
+# twice in Apple Mail: once in place and again as a file under the footer.
+LOGO = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/email-aura-logo.png?v=1797359736&width=440"
 
 SOCIAL = {
     "Instagram": "https://www.instagram.com/aura__running/",
@@ -63,11 +65,7 @@ def wordmark(service=False):
         )
 
     text = f'<span style="{alt_style}">AURA RUNNING</span>'
-    inner = (
-        img(SERVICE_LOGO)
-        if service
-        else "{% if shop.email_logo_url != blank %}" + img("{{ shop.email_logo_url }}") + "{% else %}" + text + "{% endif %}"
-    )
+    inner = img(LOGO)
     return f"""
           <tr>
             <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;padding:22px 24px;">
@@ -281,6 +279,78 @@ def line_items(source="subtotal_line_items"):
 
 
 
+def fulfilled_items():
+    """The shipping and delivered notifications list what is in that parcel,
+    which Shopify hands over as fulfillment line items wrapping the order's
+    own line items."""
+    return f"""
+          {{% for f in fulfillment.fulfillment_line_items %}}
+          <tr>
+            <td style="padding:24px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td width="72" valign="top" style="width:72px;padding-right:16px;">
+                    {{% if f.line_item.image %}}
+                      <img src="{{{{ f.line_item | img_url: '144x144', crop: 'center' }}}}" width="72" height="72" alt="{{{{ f.line_item.title | escape }}}}" style="display:block;width:72px;height:72px;border:0;outline:none;">
+                    {{% endif %}}
+                  </td>
+                  <td valign="top" style="font-family:{SANS};font-size:15px;line-height:22px;color:{INK};">
+                    {{{{ f.line_item.title }}}}
+                    <br><span style="font-family:{MONO};font-size:12px;line-height:18px;color:{INK_500};">Qty {{{{ f.quantity }}}}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {{% endfor %}}"""
+
+
+def totals():
+    """Subtotal, discount, shipping, tax and total, right aligned the way a
+    receipt is read: the eye goes down the right edge to the last figure."""
+    def row(label, value, strong=False, cond=None):
+        weight = "font-weight:700;" if strong else ""
+        size = "16px" if strong else "14px"
+        r = f"""
+                <tr>
+                  <td style="padding:6px 0;font-family:{SANS};font-size:{size};line-height:20px;color:{INK if strong else INK_500};{weight}">{label}</td>
+                  <td align="right" style="padding:6px 0;font-family:{SANS};font-size:{size};line-height:20px;color:{INK};{weight}">{value}</td>
+                </tr>"""
+        return f"{{% if {cond} %}}{r}{{% endif %}}" if cond else r
+    return f"""
+          <tr>
+            <td style="padding:24px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+{row("Subtotal", "{{ subtotal_price | money }}")}
+{row("Discount", "-{{ discounts_amount | money }}", cond="discounts_amount > 0")}
+{row("Shipping", "{% if shipping_price > 0 %}{{ shipping_price | money }}{% else %}Free{% endif %}")}
+{row("Tax", "{{ tax_price | money }}", cond="tax_price > 0")}
+              </table>
+            </td>
+          </tr>""" + rule(16) + f"""
+          <tr>
+            <td style="padding:16px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+{row("Total", "{{ total_price | money_with_currency }}", strong=True)}
+              </table>
+            </td>
+          </tr>"""
+
+
+def address_block():
+    return f"""
+          {{% if shipping_address %}}
+          <tr>
+            <td style="padding:32px 24px 0;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">Shipping to</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 24px 0;font-family:{SANS};font-size:14px;line-height:21px;color:{INK};">
+              {{{{ shipping_address.name }}}}<br>{{{{ shipping_address.address1 }}}}{{% if shipping_address.address2 != blank %}}, {{{{ shipping_address.address2 }}}}{{% endif %}}<br>{{{{ shipping_address.city }}}}{{% if shipping_address.province_code != blank %}}, {{{{ shipping_address.province_code }}}}{{% endif %}} {{{{ shipping_address.zip }}}}<br>{{{{ shipping_address.country }}}}
+            </td>
+          </tr>
+          {{% endif %}}"""
+
+
 def footer(marketing=False):
     """A receipt is transactional and carries no unsubscribe. Anything sent
     because we want the sale, rather than because they bought, is marketing
@@ -400,8 +470,8 @@ def review_item():
 
 
 def review_request():
-    """Sent up to three times, a day after delivery and then two and four
-    days after that, and each time only for the products in the order that
+    """Sent up to four times, two days after delivery and then two, two and
+    five days apart, and each time only for the products in the order that
     have not been reviewed yet. The service fills the headline, the
     paragraph and the preheader for the step it is sending, so the three
     asks share one layout and read as three different emails.
@@ -474,6 +544,84 @@ def social():
 
 
 
+def order_confirmation():
+    """Settings > Notifications > Order confirmation. The first email, and
+    the only one that has to be a receipt: everything bought, what it cost,
+    where it is going. It also sets out what comes next, so the social email
+    two days later and the shipping email read as promised rather than as
+    surprises."""
+    body = (
+        wordmark()
+        + kicker("Order {{ name }}")
+        + display("{% if customer.first_name != blank %}Thank you, {{ customer.first_name }}.{% else %}Thank you.{% endif %}")
+        + paragraph(
+            "Your order is in and we are packing it now. You will get the tracking "
+            "number the moment it ships."
+        )
+        + button("View your order", "{{ order_status_url }}")
+        + rule()
+        + line_items()
+        + totals()
+        + address_block()
+        + steps()
+        + footer()
+    )
+    return page(
+        "Order {{ name }} confirmed",
+        "Your order is in. Tracking follows the moment it ships.",
+        body,
+    )
+
+
+def shipping_confirmation():
+    """Settings > Notifications > Shipping confirmation. The tracking number
+    is the whole point of the email, so it sits in a box under the headline
+    as large as the discount code in the thank-you, with the carrier's link
+    as the button."""
+    tracking = f"""
+          {{% if fulfillment.tracking_numbers.size > 0 %}}
+          <tr>
+            <td style="padding:28px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;border:1px solid {LINE};">
+                <tr>
+                  <td align="center" style="padding:20px 24px 6px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">{{% if fulfillment.tracking_company != blank %}}{{{{ fulfillment.tracking_company }}}} tracking number{{% else %}}Tracking number{{% endif %}}</td>
+                </tr>
+                {{% for number in fulfillment.tracking_numbers %}}
+                <tr>
+                  <td align="center" style="padding:0 24px 20px;font-family:{MONO};font-size:22px;line-height:30px;letter-spacing:0.04em;color:{INK};word-break:break-all;">{{{{ number }}}}</td>
+                </tr>
+                {{% endfor %}}
+              </table>
+            </td>
+          </tr>
+          {{% endif %}}"""
+    body = (
+        wordmark()
+        + kicker("Order {{ name }}")
+        + display("It is on its way.")
+        + paragraph(
+            "Your order has left us. Follow it below. When it lands we will send "
+            "a short note on getting the most out of it."
+        )
+        + tracking
+        + "{% if fulfillment.tracking_urls.size > 0 %}"
+        + button("Track your parcel", "{{ fulfillment.tracking_urls.first }}")
+        + "{% else %}"
+        + button("View your order", "{{ order_status_url }}")
+        + "{% endif %}"
+        + rule()
+        + fulfilled_items()
+        + address_block()
+        + photo_wide(top=40)
+        + footer()
+    )
+    return page(
+        "Order {{ name }} has shipped",
+        "Your tracking number is inside.",
+        body,
+    )
+
+
 def delivered():
     """Shopify's own Delivered notification, sent when the carrier's tracking
     says the parcel arrived. It has to be switched on under Shipping updates
@@ -489,14 +637,14 @@ def delivered():
             "your next long run."
         )
         + note(
-            "Tomorrow we will ask how it held up. A line and a photo is all it "
-            "takes.",
+            "In a couple of days we will ask how it held up. A line and a photo "
+            "is all it takes.",
             top=20,
         )
         + button("View your order", "{{ order_status_url }}")
         + steps()
         + rule()
-        + line_items("fulfillment.line_items")
+        + fulfilled_items()
         + footer()
     )
     return page(
@@ -559,9 +707,10 @@ SERVICE_EMAILS = {
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    html = delivered()
-    (OUT / "delivered.liquid").write_text(html, encoding="utf-8")
-    print(f"delivered.liquid {len(html)} bytes")
+    for name, build in (("order-confirmation", order_confirmation), ("shipping-confirmation", shipping_confirmation), ("delivered", delivered)):
+        html = build()
+        (OUT / f"{name}.liquid").write_text(html, encoding="utf-8")
+        print(f"{name}.liquid {len(html)} bytes")
     SERVICE_OUT.mkdir(parents=True, exist_ok=True)
     for filename, build in SERVICE_EMAILS.items():
         html = build()
