@@ -19,16 +19,17 @@ import pathlib
 OUT = pathlib.Path("design/emails")
 SERVICE_OUT = pathlib.Path("review-service/templates")
 
-# Dark, like the site: black bar, full-bleed hero photograph, near-black panels,
-# EB Garamond italic for the statement, Inter for everything else, one warm
+# Light and warm, never black: white header, full-bleed hero photograph, sand
+# page, earth-brown buttons, EB Garamond italic for the statement, Inter for everything else, one warm
 # sand accent (the theme's --accent) for stars and the discount code.
-INK = "#ffffff"
-INK_500 = "#a8a8a8"
-INK_300 = "#777777"
-PAPER = "#0a0a0a"
-SURFACE_100 = "#000000"
-LINE = "#2a2a2a"
-SAND = "#e0cfb4"
+INK = "#1c1a18"
+INK_500 = "#5c564f"
+INK_300 = "#8a847c"
+PAPER = "#ffffff"
+SURFACE_100 = "#f1ece3"
+LINE = "#e2dbcf"
+EARTH = "#3d3530"
+SAND = "#b8864b"
 HERO = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/hero-desktop-aura-running-august.jpg?v=1787082808&width=1200&height=640&crop=center"
 
 SANS = "Inter, Helvetica, Arial, sans-serif"
@@ -69,7 +70,7 @@ def wordmark(service=False):
     )
     return f"""
           <tr>
-            <td align="center" bgcolor="#000000" style="background-color:#000000;padding:22px 24px;">
+            <td align="center" bgcolor="#ffffff" style="background-color:#ffffff;padding:22px 24px;">
               <a href="{SHOP}" style="text-decoration:none;color:{INK};">{inner}</a>
             </td>
           </tr>
@@ -158,8 +159,8 @@ def button(label, href, top=28):
             <td style="padding:{top}px 24px 0;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
                 <tr>
-                  <td align="center" style="border:1px solid {INK};">
-                    <a href="{href}" style="display:block;padding:17px 24px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.12em;text-transform:uppercase;color:{INK};text-decoration:none;">{label}</a>
+                  <td align="center" bgcolor="{EARTH}" style="background-color:{EARTH};">
+                    <a href="{href}" style="display:block;padding:18px 24px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.12em;text-transform:uppercase;color:#ffffff;text-decoration:none;">{label}</a>
                   </td>
                 </tr>
               </table>
@@ -263,14 +264,14 @@ def page(title, preheader, body):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="color-scheme" content="dark">
-<meta name="supported-color-schemes" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>{title}</title>
 <!--[if mso]>
 <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
 <![endif]-->
 <style>
-  :root {{ color-scheme: dark; supported-color-schemes: dark; }}
+  :root {{ color-scheme: light; supported-color-schemes: light; }}
   body {{ margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }}
   table {{ border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }}
   img {{ -ms-interpolation-mode:bicubic; }}
