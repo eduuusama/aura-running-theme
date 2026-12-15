@@ -322,6 +322,19 @@
 .ar-rvm__send:hover { background: var(--action-hover); }
 .ar-rvm__send:disabled { opacity: 0.6; cursor: wait; }
 
+/* Two columns from 750px so the whole form fits one screen on a laptop:
+   the review on the left, photos and who wrote it on the right. */
+.ar-rvm__cols { display: grid; gap: var(--space-6); }
+.ar-rvm__col { display: grid; gap: var(--space-6); align-content: start; }
+@media screen and (min-width: 750px) {
+  .ar-rvm { width: min(920px, 94vw); }
+  .ar-rvm__form { gap: var(--space-5, 20px); padding: var(--space-6) var(--space-8); }
+  .ar-rvm__cols { grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+  .ar-rvm__col { gap: var(--space-5, 20px); }
+  .ar-rvm__col + .ar-rvm__col { padding-left: var(--space-8); border-left: 1px solid var(--line-100); }
+  .ar-rvm__field textarea { min-height: 148px; }
+}
+
 @media screen and (max-width: 749px) {
   .ar-rvm { width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; }
   .ar-rvm__send { width: 100%; }
