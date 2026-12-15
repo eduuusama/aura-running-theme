@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""Generate the Aura Running emails.
+
+Run from the repo root:  python3 tools/build-emails.py
+
+Writes review-service/templates/*.html (sent by the review service through
+Resend, never edit by hand) and design/emails/delivered.liquid (Shopify's
+Delivered notification, pasted by hand into Settings > Notifications >
+Shipping updates > Delivered, because the Admin API does not expose
+notification templates).
+
+An email client gives you almost none of the brand layer, so the shell is
+tables at 600px with every rule inline. The style block carries only the
+mobile media query and the colour-scheme guard.
+"""
+
+import pathlib
+
+OUT = pathlib.Path("design/emails")
+SERVICE_OUT = pathlib.Path("review-service/templates")
+
+INK = "#0a0a0a"
+INK_500 = "#666666"
+INK_300 = "#999999"
+PAPER = "#ffffff"
+SURFACE_100 = "#f5f5f3"
+LINE = "#e5e5e5"
+
+SANS = "Inter, Helvetica, Arial, sans-serif"
+MONO = "Inter, Helvetica, Arial, sans-serif"
+SERIF = "'EB Garamond', Garamond, Georgia, 'Times New Roman', serif"
+
+SHOP = "https://aura-running.com"
+BRAND_LINE = "Anti-chafe balm for long distance runners."
+LOGO_W, LOGO_H = 220, 36
+SERVICE_LOGO = "cid:aura-logo"
+
+SOCIAL = {
+    "Instagram": "https://www.instagram.com/aura__running/",
+    "TikTok": "https://www.tiktok.com/@aurarrunning",
+}
+
+STAR_ROW_CELLS = 5
+
+
+def wordmark(service=False):
+    """The logo, and set type behind it. Outlook and Gmail's images-off mode
+    block an image by default, and the one thing that should survive that is
+    who the email is from, so the alt text is styled to read as the wordmark
+    when the picture is not there."""
+    alt_style = f"font-family:{SANS};font-size:20px;line-height:24px;font-weight:700;letter-spacing:0.08em;color:{INK};"
+
+    def img(src):
+        return (
+            f'<img src="{src}" width="{LOGO_W}" height="{LOGO_H}" alt="AURA RUNNING" '
+            f'style="display:block;width:{LOGO_W}px;height:{LOGO_H}px;border:0;outline:none;{alt_style}">'
+        )
+
+    text = f'<span style="{alt_style}">AURA RUNNING</span>'
+    inner = (
+        img(SERVICE_LOGO)
+        if service
+        else "{% if shop.email_logo_url != blank %}" + img("{{ shop.email_logo_url }}") + "{% else %}" + text + "{% endif %}"
+    )
+    return f"""
+          <tr>
+            <td align="center" style="padding:32px 24px 24px;">
+              <a href="{SHOP}" style="text-decoration:none;color:{INK};">{inner}</a>
+            </td>
+          </tr>
+          <tr><td style="padding:0 24px;"><div style="height:1px;line-height:1px;font-size:0;background-color:{INK};">&nbsp;</div></td></tr>"""
+
+
+
+
+def kicker(text):
+    return f"""
+          <tr>
+            <td style="padding:32px 24px 0;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">{text}</td>
+          </tr>"""
+
+
+
+
+def display(text):
+    return f"""
+          <tr>
+            <td style="padding:12px 24px 0;font-family:{SERIF};font-size:36px;line-height:40px;font-weight:400;letter-spacing:-0.01em;color:{INK};">{text}</td>
+          </tr>"""
+
+
+
+
+def paragraph(text, top=16):
+    return f"""
+          <tr>
+            <td style="padding:{top}px 24px 0;font-family:{SANS};font-size:16px;line-height:24px;color:{INK};">{text}</td>
+          </tr>"""
+
+
+
+
+def note(text, top=12):
+    return f"""
+          <tr>
+            <td style="padding:{top}px 24px 0;font-family:{SANS};font-size:14px;line-height:20px;color:{INK_500};">{text}</td>
+          </tr>"""
+
+
+
+
+def button(label, href, top=28):
+    """A table with the fill on the cell, not a styled link: Outlook ignores
+    padding and background on an anchor, and would render the words alone."""
+    return f"""
+          <tr>
+            <td style="padding:{top}px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td align="center" bgcolor="{INK}" style="background-color:{INK};">
+                    <a href="{href}" style="display:block;padding:18px 24px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{PAPER};text-decoration:none;">{label}</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>"""
+
+
+
+
+def rule(top=32):
+    return f"""
+          <tr><td style="padding:{top}px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:{LINE};">&nbsp;</div></td></tr>"""
+
+
+
+
+def line_items(source="subtotal_line_items"):
+    """One row per item: the photograph, then the name, the options and any
+    line item properties, then the price. The custom run sends its artwork,
+    its print sides and its design notes as properties, so an order for one
+    carries the brief on the receipt and the proof can be checked against it.
+
+    Shopify prefixes a property it does not want shown with an underscore,
+    and an empty one is dropped rather than printed as a blank line."""
+    return f"""
+          {{% for line in {source} %}}
+          <tr>
+            <td style="padding:24px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td width="72" valign="top" style="width:72px;padding-right:16px;">
+                    {{% if line.image %}}
+                      <img src="{{{{ line | img_url: '144x144', crop: 'center' }}}}" width="72" height="72" alt="{{{{ line.title | escape }}}}" style="display:block;width:72px;height:72px;border:0;outline:none;">
+                    {{% else %}}
+                      <div style="width:72px;height:72px;background-color:{SURFACE_100};">&nbsp;</div>
+                    {{% endif %}}
+                  </td>
+                  <td valign="top" style="font-family:{SANS};font-size:15px;line-height:22px;color:{INK};">
+                    {{{{ line.title }}}}
+                    {{% if line.variant.title != 'Default Title' %}}<br><span style="font-family:{MONO};font-size:12px;line-height:18px;color:{INK_500};">{{{{ line.variant.title }}}}</span>{{% endif %}}
+                    <br><span style="font-family:{MONO};font-size:12px;line-height:18px;color:{INK_500};">Qty {{{{ line.quantity }}}}</span>
+                    {{% for p in line.properties %}}
+                      {{% unless p.last == blank or p.first contains '_' %}}
+                        <br><span style="font-family:{SANS};font-size:13px;line-height:19px;color:{INK_500};">{{{{ p.first }}}}: {{% if p.last contains '/uploads/' %}}<a href="{{{{ p.last }}}}" style="color:{INK_500};">{{{{ p.last | split: '/' | last }}}}</a>{{% else %}}{{{{ p.last }}}}{{% endif %}}</span>
+                      {{% endunless %}}
+                    {{% endfor %}}
+                  </td>
+                  <td width="80" valign="top" align="right" style="width:80px;font-family:{MONO};font-size:14px;line-height:22px;color:{INK};">{{{{ line.line_price | money }}}}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {{% endfor %}}"""
+
+
+
+
+def footer(marketing=False):
+    """A receipt is transactional and carries no unsubscribe. Anything sent
+    because we want the sale, rather than because they bought, is marketing
+    and must carry one: Shopify Email appends its own, and the placeholder is
+    here so the line is in the design rather than arriving as a surprise at
+    the bottom of someone else's."""
+    optout = f"""
+          <tr>
+            <td style="padding:12px 24px 0;font-family:{SANS};font-size:12px;line-height:18px;color:{INK_300};">
+              You are getting this because you ordered from us.
+              <a href="{{{{ unsubscribe_link }}}}" style="color:{INK_300};text-decoration:underline;">Unsubscribe</a>.
+            </td>
+          </tr>""" if marketing else ""
+    return optout + f"""
+          <tr><td style="padding:40px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:{LINE};">&nbsp;</div></td></tr>
+          <tr>
+            <td style="padding:24px 24px 0;font-family:{SANS};font-size:14px;line-height:20px;color:{INK};">{BRAND_LINE}</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 24px 0;font-family:{MONO};font-size:11px;line-height:18px;letter-spacing:0.085em;text-transform:uppercase;">
+              <a href="{SHOP}/collections/all" style="color:{INK_500};text-decoration:none;">Shop</a>
+              <span style="color:{INK_300};">&nbsp;&middot;&nbsp;</span>
+              <a href="{SHOP}/blogs/editorial" style="color:{INK_500};text-decoration:none;">Editorial</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px 40px;font-family:{SANS};font-size:12px;line-height:18px;color:{INK_300};">
+              {{{{ shop.address.summary }}}}
+            </td>
+          </tr>"""
+
+
+
+
+def page(title, preheader, body):
+    """Everything an email client needs before it will behave.
+
+    The colour-scheme metas stop Apple Mail and Outlook inverting a light
+    design into a muddy one of their own; the store is light only and so is
+    this. The preheader is the line a client shows beside the subject, hidden
+    in the body and padded so the quoted text after it is not pulled in."""
+    return f"""<!doctype html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{title}</title>
+<!--[if mso]>
+<noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
+<![endif]-->
+<style>
+  :root {{ color-scheme: light; supported-color-schemes: light; }}
+  body {{ margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }}
+  table {{ border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }}
+  img {{ -ms-interpolation-mode:bicubic; }}
+  a {{ text-decoration:none; }}
+  /* The Journal cells cannot stack without this, and a media query is the
+     one thing that cannot be written inline. */
+  @media only screen and (max-width:600px) {{
+    .ar-wrap {{ width:100% !important; }}
+    .ar-stack {{ display:block !important; width:100% !important; padding:0 0 24px 0 !important; }}
+    .ar-stack img {{ width:100% !important; height:auto !important; }}
+  }}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:{SURFACE_100};">
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:{SURFACE_100};">{preheader}</div>
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:{SURFACE_100};">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" class="ar-wrap" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;background-color:{PAPER};">
+{body}
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+"""
+
+
+
+
+def review_item():
+    stars = "".join(
+        f"""
+                        <td align="center" width="56" style="width:56px;padding:0 4px;">
+                          <a href="{{{{ link_{n} }}}}" title="{n} of 5" style="display:block;font-family:Arial, sans-serif;font-size:36px;line-height:44px;color:{INK_300};text-decoration:none;">&#9733;</a>
+                        </td>"""
+        for n in range(1, STAR_ROW_CELLS + 1)
+    )
+    return f"""
+          <!--ITEM-->
+          <tr><td style="padding:40px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:{LINE};">&nbsp;</div></td></tr>
+          <tr>
+            <td style="padding:32px 24px 0;" align="center">
+              <img src="{{{{ image }}}}" width="280" height="280" alt="{{{{ title }}}}" style="display:block;width:280px;height:280px;border:0;outline:none;">
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:20px 24px 0;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK};">{{{{ title }}}}</td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:16px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                <tr>{stars}
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!--/ITEM-->"""
+
+
+
+
+def review_request():
+    """Sent up to three times, a day after delivery and then two and four
+    days after that, and each time only for the products in the order that
+    have not been reviewed yet. The service fills the headline, the
+    paragraph and the preheader for the step it is sending, so the three
+    asks share one layout and read as three different emails.
+
+    One row of five stars per product, every star its own link. Tapping one
+    lands on /pages/review with that rating already set, so the email is
+    where the stars are given and the page only has to take the words and
+    the photograph. No email client can take a file upload, so that is as
+    close to answering in the email as an inbox allows.
+
+    The promise at the foot is the policy: every genuine review is
+    published, whatever it scores. Holding back the low ones is both
+    dishonest and, since the FTC's 2024 rule on reviews, unlawful."""
+    body = (
+        wordmark(service=True)
+        + kicker("Order {{ order_name }}")
+        + display("{{ headline }}")
+        + paragraph("{{ intro }}")
+        + note(
+            "Tap a star. The next page takes a line or two and, if you have one, a "
+            "photo of it on a long run.",
+            top=20,
+        )
+        + review_item()
+        + button("Write a review", "{{ review_link }}", top=40)
+        + note(
+            "Every genuine review goes on the product page as written, whatever it "
+            "scores.",
+            top=20,
+        )
+        + footer(marketing=True)
+    )
+    return page("{{ subject }}", "{{ preheader }}", body)
+
+
+# Where the brand posts. The social email is the only place these appear, so
+# they live here rather than in the theme settings, which are empty.
+
+
+def social():
+    """Two days after the order. Nothing is for sale in it and nothing is
+    asked of the order: the wait between paying and the parcel arriving is
+    the one stretch where a customer is thinking about us with nothing to
+    look at, so this gives them something to look at. The copy says nothing
+    about where the parcel is, because a past order catching up gets this
+    one too, and by then it has arrived."""
+    body = (
+        wordmark(service=True)
+        + kicker("Order {{ order_name }}")
+        + display("Come and run with us.")
+        + paragraph(
+            "Thank you again for your order. This is where we post the long runs, "
+            "the race-day routines and what we are working on next."
+        )
+        + "".join(button(label, href, top=28 if i == 0 else 12) for i, (label, href) in enumerate(SOCIAL.items()))
+        + note(
+            "Running in it? Tag us. We share the ones we love.",
+            top=20,
+        )
+        + footer(marketing=True)
+    )
+    return page(
+        "Come and run with us",
+        "The long runs, the routines and what we are working on next.",
+        body,
+    )
+
+
+
+
+def delivered():
+    """Shopify's own Delivered notification, sent when the carrier's tracking
+    says the parcel arrived. It has to be switched on under Shipping updates
+    before it sends at all. It sets up the review ask a day later rather
+    than making it, because nobody can say how it held up before it has
+    played anything."""
+    body = (
+        wordmark()
+        + kicker("Order {{ name }}")
+        + display("It has arrived.")
+        + paragraph(
+            "Take it out of the box and put it in your running bag. Apply it before "
+            "your next long run."
+        )
+        + note(
+            "Tomorrow we will ask how it held up. A line and a photo is all it "
+            "takes.",
+            top=20,
+        )
+        + button("View your order", "{{ order_status_url }}")
+        + rule()
+        + line_items("fulfillment.line_items")
+        + footer()
+    )
+    return page(
+        "Your order has arrived",
+        "Put it in your running bag. Apply it before your next long run.",
+        body,
+    )
+
+
+
+
+def review_thanks():
+    """Sent once per order, the moment a review is saved, whatever it scores.
+    The code is not conditional on the stars: a reward that only follows a
+    good review is what the FTC's 2024 rule forbids, and the email says
+    nothing about the score for the same reason."""
+    code_box = f"""
+          <tr>
+            <td style="padding:28px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;border:1px solid {LINE};">
+                <tr>
+                  <td align="center" style="padding:20px 24px 6px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">15% off your next order</td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:0 24px 20px;font-family:{MONO};font-size:28px;line-height:36px;letter-spacing:0.06em;color:{INK};">{{{{ code }}}}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>"""
+    body = (
+        wordmark(service=True)
+        + kicker("Order {{ order_name }}")
+        + display("{{ headline }}")
+        + paragraph(
+            "Your review is in. It goes on the product page as written, so the next "
+            "person deciding hears it from someone who owns one."
+        )
+        + code_box
+        + note("Enter it at checkout. One use per customer, on anything in the shop.", top=12)
+        + button("Shop Aura", f"{SHOP}/collections/all")
+        + footer(marketing=True)
+    )
+    return page(
+        "Thank you for your review",
+        "Your review is in, and here is 15% off your next order.",
+        body,
+    )
+
+
+
+
+SERVICE_EMAILS = {
+    "review-request.html": review_request,
+    "social.html": social,
+    "review-thanks.html": review_thanks,
+}
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    html = delivered()
+    (OUT / "delivered.liquid").write_text(html, encoding="utf-8")
+    print(f"delivered.liquid {len(html)} bytes")
+    SERVICE_OUT.mkdir(parents=True, exist_ok=True)
+    for filename, build in SERVICE_EMAILS.items():
+        html = build()
+        (SERVICE_OUT / filename).write_text(html, encoding="utf-8")
+        print(f"review-service/templates/{filename} {len(html)} bytes")
+
+
+if __name__ == "__main__":
+    main()

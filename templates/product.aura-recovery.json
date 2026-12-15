@@ -283,9 +283,10 @@
       ]
     },
     "reviews": {
-      "type": "product-reviews",
+      "type": "ar-reviews",
       "settings": {
-        "heading": "From the Miles"
+        "heading": "Reviews",
+        "api_url": ""
       }
     }
   },

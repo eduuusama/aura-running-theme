@@ -1,0 +1,10 @@
+{
+  "name": "aura-review-service",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "setup": "node scripts/setup.mjs"
+  }
+}
