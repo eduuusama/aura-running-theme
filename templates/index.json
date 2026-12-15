@@ -212,6 +212,13 @@
         "article_count": 3
       }
     },
+    "guides": {
+      "type": "related-articles",
+      "settings": {
+        "heading": "Race Day Guides",
+        "article_handles": "how-to-prevent-blisters-during-a-100-mile-race,how-to-prevent-chafing-during-a-marathon,why-chafing-gets-worse-in-winter,blister-prevention-for-marathons-foot-protection-guide"
+      }
+    },
     "newsletter": {
       "type": "newsletter",
       "settings": {
@@ -238,6 +245,7 @@
     "product_showcase",
     "pillars",
     "editorial",
+    "guides",
     "newsletter",
     "brand_story"
   ]

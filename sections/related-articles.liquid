@@ -10,9 +10,40 @@
       {{ section.settings.heading | default: 'From the Editorial' }}
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-      {%- for article in blogs[blog_handle].articles limit: 3 -%}
-        {% render 'article-card', article: article %}
-      {%- endfor -%}
+      {%- assign shown = 0 -%}
+      {%- if section.settings.article_handles != blank -%}
+        {%- assign handles = section.settings.article_handles | split: ',' -%}
+        {%- for h in handles -%}
+          {%- assign key = blog_handle | append: '/' | append: h | replace: ' ', '' -%}
+          {%- assign pinned = articles[key] -%}
+          {%- if pinned != blank and pinned.id != article.id -%}
+            {% render 'article-card', article: pinned %}
+            {%- assign shown = shown | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- elsif article != blank and article.tags.size > 0 -%}
+        {%- comment -%} On an article page: same-tag articles first, then latest {%- endcomment -%}
+        {%- for other in blogs[blog_handle].articles limit: 50 -%}
+          {%- if shown < 3 and other.id != article.id -%}
+            {%- assign overlap = false -%}
+            {%- for tag in other.tags -%}
+              {%- if article.tags contains tag -%}{%- assign overlap = true -%}{%- endif -%}
+            {%- endfor -%}
+            {%- if overlap -%}
+              {% render 'article-card', article: other %}
+              {%- assign shown = shown | plus: 1 -%}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- if shown == 0 -%}
+        {%- for latest in blogs[blog_handle].articles limit: 4 -%}
+          {%- if latest.id != article.id and shown < 3 -%}
+            {% render 'article-card', article: latest %}
+            {%- assign shown = shown | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
     </div>
   </div>
 </section>
@@ -22,7 +53,8 @@
   "name": "Related Articles",
   "settings": [
     { "type": "text", "id": "heading", "label": "Heading", "default": "From the Editorial" },
-    { "type": "blog", "id": "blog", "label": "Blog" }
+    { "type": "blog", "id": "blog", "label": "Blog" },
+    { "type": "text", "id": "article_handles", "label": "Pinned article handles (comma separated)", "info": "Optional. Overrides automatic selection." }
   ],
   "presets": [{ "name": "Related Articles" }]
 }
