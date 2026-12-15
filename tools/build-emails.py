@@ -19,12 +19,17 @@ import pathlib
 OUT = pathlib.Path("design/emails")
 SERVICE_OUT = pathlib.Path("review-service/templates")
 
-INK = "#0a0a0a"
-INK_500 = "#666666"
-INK_300 = "#999999"
-PAPER = "#ffffff"
-SURFACE_100 = "#f5f5f3"
-LINE = "#e5e5e5"
+# Dark, like the site: black bar, full-bleed hero photograph, near-black panels,
+# EB Garamond italic for the statement, Inter for everything else, one warm
+# sand accent (the theme's --accent) for stars and the discount code.
+INK = "#ffffff"
+INK_500 = "#a8a8a8"
+INK_300 = "#777777"
+PAPER = "#0a0a0a"
+SURFACE_100 = "#000000"
+LINE = "#2a2a2a"
+SAND = "#e0cfb4"
+HERO = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/hero-desktop-aura-running-august.jpg?v=1787082808&width=1200&height=640&crop=center"
 
 SANS = "Inter, Helvetica, Arial, sans-serif"
 MONO = "Inter, Helvetica, Arial, sans-serif"
@@ -64,13 +69,49 @@ def wordmark(service=False):
     )
     return f"""
           <tr>
-            <td align="center" style="padding:32px 24px 24px;">
+            <td align="center" bgcolor="#000000" style="background-color:#000000;padding:22px 24px;">
               <a href="{SHOP}" style="text-decoration:none;color:{INK};">{inner}</a>
             </td>
           </tr>
-          <tr><td style="padding:0 24px;"><div style="height:1px;line-height:1px;font-size:0;background-color:{INK};">&nbsp;</div></td></tr>"""
+          <tr>
+            <td style="padding:0;font-size:0;line-height:0;">
+              <a href="{SHOP}"><img src="{HERO}" width="600" height="320" alt="Aura Running" style="display:block;width:100%;height:auto;border:0;outline:none;"></a>
+            </td>
+          </tr>"""
 
 
+
+
+FILES = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/"
+PHOTO_CITY = FILES + "hydration-vest-motion.jpg?v=1774639707"
+PHOTO_PARK = FILES + "inner-thigh-chafing-hero.jpg?v=1774639707"
+
+
+def photo_wide(top=32):
+    return f"""
+          <tr>
+            <td style="padding:{top}px 0 0;font-size:0;line-height:0;">
+              <img src="{PHOTO_PARK}&width=1200&height=500&crop=center" width="600" height="250" alt="" style="display:block;width:100%;height:auto;border:0;outline:none;">
+            </td>
+          </tr>"""
+
+
+def photo_pair(top=36):
+    """Two squares side by side, the two runners from the site."""
+    def cell(src, pad):
+        return (
+            f'<td width="50%" valign="top" style="width:50%;padding:{pad};font-size:0;line-height:0;">'
+            f'<img src="{src}&width=720&height=720&crop=center" width="276" height="276" alt="" '
+            'style="display:block;width:100%;height:auto;border:0;outline:none;"></td>'
+        )
+    return f"""
+          <tr>
+            <td style="padding:{top}px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>{cell(PHOTO_CITY, "0 6px 0 0")}{cell(PHOTO_PARK, "0 0 0 6px")}</tr>
+              </table>
+            </td>
+          </tr>"""
 
 
 def kicker(text):
@@ -85,7 +126,7 @@ def kicker(text):
 def display(text):
     return f"""
           <tr>
-            <td style="padding:12px 24px 0;font-family:{SERIF};font-size:36px;line-height:40px;font-weight:400;letter-spacing:-0.01em;color:{INK};">{text}</td>
+            <td style="padding:12px 24px 0;font-family:{SERIF};font-size:44px;line-height:46px;font-weight:400;font-style:italic;letter-spacing:-0.01em;color:{INK};">{text}</td>
           </tr>"""
 
 
@@ -117,8 +158,8 @@ def button(label, href, top=28):
             <td style="padding:{top}px 24px 0;">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
                 <tr>
-                  <td align="center" bgcolor="{INK}" style="background-color:{INK};">
-                    <a href="{href}" style="display:block;padding:18px 24px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{PAPER};text-decoration:none;">{label}</a>
+                  <td align="center" style="border:1px solid {INK};">
+                    <a href="{href}" style="display:block;padding:17px 24px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.12em;text-transform:uppercase;color:{INK};text-decoration:none;">{label}</a>
                   </td>
                 </tr>
               </table>
@@ -213,9 +254,8 @@ def footer(marketing=False):
 def page(title, preheader, body):
     """Everything an email client needs before it will behave.
 
-    The colour-scheme metas stop Apple Mail and Outlook inverting a light
-    design into a muddy one of their own; the store is light only and so is
-    this. The preheader is the line a client shows beside the subject, hidden
+    The colour-scheme metas stop Apple Mail and Outlook re-inverting the
+    dark design into a muddy one of their own. The preheader is the line a client shows beside the subject, hidden
     in the body and padded so the quoted text after it is not pulled in."""
     return f"""<!doctype html>
 <html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -223,14 +263,14 @@ def page(title, preheader, body):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
 <title>{title}</title>
 <!--[if mso]>
 <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
 <![endif]-->
 <style>
-  :root {{ color-scheme: light; supported-color-schemes: light; }}
+  :root {{ color-scheme: dark; supported-color-schemes: dark; }}
   body {{ margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }}
   table {{ border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }}
   img {{ -ms-interpolation-mode:bicubic; }}
@@ -267,7 +307,7 @@ def review_item():
     stars = "".join(
         f"""
                         <td align="center" width="56" style="width:56px;padding:0 4px;">
-                          <a href="{{{{ link_{n} }}}}" title="{n} of 5" style="display:block;font-family:Arial, sans-serif;font-size:36px;line-height:44px;color:{INK_300};text-decoration:none;">&#9733;</a>
+                          <a href="{{{{ link_{n} }}}}" title="{n} of 5" style="display:block;font-family:Arial, sans-serif;font-size:36px;line-height:44px;color:{SAND};text-decoration:none;">&#9733;</a>
                         </td>"""
         for n in range(1, STAR_ROW_CELLS + 1)
     )
@@ -321,6 +361,7 @@ def review_request():
             "photo of it on a long run.",
             top=20,
         )
+        + photo_wide()
         + review_item()
         + button("Write a review", "{{ review_link }}", top=40)
         + note(
@@ -353,6 +394,7 @@ def social():
             "the race-day routines and what we are working on next."
         )
         + "".join(button(label, href, top=28 if i == 0 else 12) for i, (label, href) in enumerate(SOCIAL.items()))
+        + photo_pair()
         + note(
             "Running in it? Tag us. We share the ones we love.",
             top=20,
@@ -414,7 +456,7 @@ def review_thanks():
                   <td align="center" style="padding:20px 24px 6px;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">15% off your next order</td>
                 </tr>
                 <tr>
-                  <td align="center" style="padding:0 24px 20px;font-family:{MONO};font-size:28px;line-height:36px;letter-spacing:0.06em;color:{INK};">{{{{ code }}}}</td>
+                  <td align="center" style="padding:0 24px 20px;font-family:{MONO};font-size:28px;line-height:36px;letter-spacing:0.06em;color:{SAND};">{{{{ code }}}}</td>
                 </tr>
               </table>
             </td>
@@ -430,6 +472,7 @@ def review_thanks():
         + code_box
         + note("Enter it at checkout. One use per customer, on anything in the shop.", top=12)
         + button("Shop Aura", f"{SHOP}/collections/all")
+        + photo_pair()
         + footer(marketing=True)
     )
     return page(
