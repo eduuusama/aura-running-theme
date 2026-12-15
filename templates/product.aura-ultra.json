@@ -243,6 +243,7 @@
     "related": {
       "type": "related-articles",
       "settings": {
+        "article_handles": "how-to-prevent-blisters-during-a-100-mile-race,why-chafing-gets-worse-in-winter,how-to-prevent-chafing-during-a-marathon",
         "heading": "From the Editorial"
       }
     },

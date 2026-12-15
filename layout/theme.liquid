@@ -36,7 +36,9 @@
     /collections/all. Shopify will not let a URL redirect override this built-in route,
     so it is kept out of the index instead. "follow" so any links on it still pass through.
   {%- endcomment -%}
-  {%- if template == 'list-collections' -%}
+  {%- if template == 'list-collections' or template.name == 'search' -%}
+    <meta name="robots" content="noindex, follow">
+  {%- elsif template.name == 'collection' and collection.products_count == 0 -%}
     <meta name="robots" content="noindex, follow">
   {%- endif -%}
 
