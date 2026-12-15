@@ -19,17 +19,17 @@ import pathlib
 OUT = pathlib.Path("design/emails")
 SERVICE_OUT = pathlib.Path("review-service/templates")
 
-# Light and warm, never black: white header, full-bleed hero photograph, sand
-# page, earth-brown buttons, EB Garamond italic for the statement, Inter for everything else, one warm
+# The site's own palette, no brown: white header, full-bleed hero photograph,
+# neutral grey page (the theme's --muted), true black text and buttons, EB Garamond italic for the statement, Inter for everything else, one warm
 # sand accent (the theme's --accent) for stars and the discount code.
-INK = "#1c1a18"
-INK_500 = "#5c564f"
-INK_300 = "#8a847c"
+INK = "#000000"
+INK_500 = "#666666"
+INK_300 = "#999999"
 PAPER = "#ffffff"
-SURFACE_100 = "#f1ece3"
-LINE = "#e2dbcf"
-EARTH = "#3d3530"
-SAND = "#b8864b"
+SURFACE_100 = "#f0efed"
+LINE = "#e5e5e5"
+EARTH = "#000000"
+SAND = "#000000"
 HERO = "https://cdn.shopify.com/s/files/1/0800/3577/4722/files/hero-desktop-aura-running-august.jpg?v=1787082808&width=1200&height=640&crop=center"
 
 SANS = "Inter, Helvetica, Arial, sans-serif"
