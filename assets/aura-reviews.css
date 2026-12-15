@@ -335,9 +335,35 @@
   .ar-rvm__field textarea { min-height: 148px; }
 }
 
+.ar-rvm__who { display: grid; gap: inherit; }
+
+/* On a phone the popup is the whole screen and the form fits it without
+   scrolling: tighter rhythm, name and email side by side with the help
+   text moved into the placeholders, photos on one line with their label. */
 @media screen and (max-width: 749px) {
-  .ar-rvm { width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; }
-  .ar-rvm__send { width: 100%; }
+  .ar-rvm { width: 100vw; height: 100dvh; max-height: 100dvh; max-width: 100vw; border: 0; }
+  .ar-rvm__form { min-height: 100dvh; box-sizing: border-box; gap: var(--space-3); padding: var(--space-4) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom)); align-content: start; }
+  .ar-rvm__h { font-size: 20px; line-height: 28px; }
+  .ar-rvm__x { width: 36px; height: 36px; }
+  .ar-rvm__req { display: none; }
+  .ar-rvm__cols, .ar-rvm__col { gap: var(--space-3); }
+  .ar-rvm__field { gap: var(--space-1); }
+  .ar-rvm__label { font-size: 14px; line-height: 20px; }
+  .ar-rvm__stars .ar-rvm__label { margin-bottom: var(--space-1); }
+  .ar-rvm__star { width: 30px; height: 30px; }
+  .ar-rvm__field input[type="text"],
+  .ar-rvm__field input[type="email"],
+  .ar-rvm__field textarea { padding: 9px var(--space-3); }
+  .ar-rvm__field textarea { min-height: 72px; height: max(72px, calc(100dvh - 458px)); resize: none; }
+  .ar-rvm__who { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .ar-rvm__who .ar-rvm__help { display: none; }
+  .ar-rvm__who ::placeholder { font-size: 14px; }
+  .ar-rvm__col > .ar-rvm__field:has(.ar-rvm__media) { grid-template-columns: 1fr auto; align-items: center; }
+  .ar-rvm__col > .ar-rvm__field:has(.ar-rvm__media) .ar-rv__thumbs { grid-column: 1 / -1; }
+  .ar-rvm__media .ar-rvm__note { display: none; }
+  .ar-rvm__upload { padding: 9px var(--space-4); }
+  .ar-rvm__foot { margin-top: var(--space-1); }
+  .ar-rvm__send { width: 100%; padding: 15px var(--space-6); }
 }
 
 /* Aura's theme is Tailwind, which calls this sr-only; the form was ported
