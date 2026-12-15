@@ -88,6 +88,69 @@ PHOTO_CITY = FILES + "hydration-vest-motion.jpg?v=1774639707"
 PHOTO_PARK = FILES + "inner-thigh-chafing-hero.jpg?v=1774639707"
 
 
+PRODUCTS = [
+    ("Aura Full", "aura-full", "The natural lanolin barrier for marathon distance.", "$34", FILES + "email-aura-full.jpg?v=1797358935", "Shop Aura Full"),
+    ("Aura Ultra", "aura-ultra", "Petrolatum barrier for ultra distance and extreme heat.", "$39", FILES + "email-aura-ultra.jpg?v=1797358935", "Join the waitlist"),
+    ("Aura Recovery", "aura-recovery", "Ceramide cream for the hour after the run.", "$34", FILES + "email-aura-recovery.jpg?v=1797358935", "Join the waitlist"),
+]
+
+
+def product_trio(top=44):
+    """The routine: three cards, one per formula. Aura Full is the one in
+    stock at the time of writing; the other two say Join the waitlist, which
+    is what the product page says, so the email never promises what the shop
+    cannot ship."""
+    def card(item, pad):
+        name, handle, line, price, img, cta = item
+        return (
+            f'<td width="33%" valign="top" style="width:33%;padding:{pad};">'
+            f'<a href="{SHOP}/products/{handle}" style="text-decoration:none;"><img src="{img}" width="168" height="168" alt="{name}" '
+            'style="display:block;width:100%;height:auto;border:0;outline:none;"></a>'
+            f'<div style="padding-top:12px;font-family:{SANS};font-size:15px;line-height:20px;color:{INK};">{name}</div>'
+            f'<div style="padding-top:4px;font-family:{SANS};font-size:12px;line-height:17px;color:{INK_500};">{line}</div>'
+            f'<div style="padding-top:8px;font-family:{SANS};font-size:13px;line-height:18px;color:{INK};">{price}</div>'
+            f'<div style="padding-top:8px;font-family:{SANS};font-size:11px;line-height:14px;letter-spacing:0.1em;text-transform:uppercase;">'
+            f'<a href="{SHOP}/products/{handle}" style="color:{INK};text-decoration:underline;">{cta}</a></div></td>'
+        )
+    cells = card(PRODUCTS[0], "0 8px 0 0") + card(PRODUCTS[1], "0 4px") + card(PRODUCTS[2], "0 0 0 8px")
+    return f"""
+          <tr><td style="padding:{top}px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:{LINE};">&nbsp;</div></td></tr>
+          <tr>
+            <td style="padding:32px 24px 0;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">Build the routine</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 24px 0;font-family:{SERIF};font-size:30px;line-height:34px;font-style:italic;color:{INK};">Three formulas, one job.</td>
+          </tr>
+          <tr>
+            <td style="padding:20px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>{cells}</tr>
+              </table>
+            </td>
+          </tr>"""
+
+
+def steps(top=32):
+    rows = "".join(
+        f'<tr><td width="28" valign="top" style="width:28px;padding:0 0 14px;font-family:{SERIF};font-size:22px;line-height:24px;font-style:italic;color:{INK};">{n}</td>'
+        f'<td valign="top" style="padding:0 0 14px;font-family:{SANS};font-size:14px;line-height:21px;color:{INK};">{t}</td></tr>'
+        for n, t in (
+            ("1", "Warm a pea-sized amount between your fingers."),
+            ("2", "Apply to thighs, underarms, feet or wherever skin meets skin."),
+            ("3", "Go. One application is built to last the long run."),
+        )
+    )
+    return f"""
+          <tr>
+            <td style="padding:{top}px 24px 0;font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.085em;text-transform:uppercase;color:{INK_500};">Before your next run</td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">{rows}</table>
+            </td>
+          </tr>"""
+
+
 def photo_wide(top=32):
     return f"""
           <tr>
@@ -102,7 +165,7 @@ def photo_pair(top=36):
     def cell(src, pad):
         return (
             f'<td width="50%" valign="top" style="width:50%;padding:{pad};font-size:0;line-height:0;">'
-            f'<img src="{src}&width=720&height=720&crop=center" width="276" height="276" alt="" '
+            f'<img src="{src}&width=660&height=660&crop=center" width="276" height="276" alt="" '
             'style="display:block;width:100%;height:auto;border:0;outline:none;"></td>'
         )
     return f"""
@@ -226,7 +289,7 @@ def footer(marketing=False):
     the bottom of someone else's."""
     optout = f"""
           <tr>
-            <td style="padding:12px 24px 0;font-family:{SANS};font-size:12px;line-height:18px;color:{INK_300};">
+            <td style="padding:28px 24px 0;font-family:{SANS};font-size:12px;line-height:18px;color:{INK_300};">
               You are getting this because you ordered from us.
               <a href="{{{{ unsubscribe_link }}}}" style="color:{INK_300};text-decoration:underline;">Unsubscribe</a>.
             </td>
@@ -317,7 +380,7 @@ def review_item():
           <tr><td style="padding:40px 24px 0;"><div style="height:1px;line-height:1px;font-size:0;background-color:{LINE};">&nbsp;</div></td></tr>
           <tr>
             <td style="padding:32px 24px 0;" align="center">
-              <img src="{{{{ image }}}}" width="280" height="280" alt="{{{{ title }}}}" style="display:block;width:280px;height:280px;border:0;outline:none;">
+              <img src="{{{{ image }}}}" width="280" alt="{{{{ title }}}}" style="display:block;width:280px;height:auto;border:0;outline:none;">
             </td>
           </tr>
           <tr>
@@ -431,6 +494,7 @@ def delivered():
             top=20,
         )
         + button("View your order", "{{ order_status_url }}")
+        + steps()
         + rule()
         + line_items("fulfillment.line_items")
         + footer()
@@ -472,8 +536,9 @@ def review_thanks():
         )
         + code_box
         + note("Enter it at checkout. One use per customer, on anything in the shop.", top=12)
-        + button("Shop Aura", f"{SHOP}/collections/all")
-        + photo_pair()
+        + button("Use my 15% off", f"{SHOP}/discount/{{{{ code }}}}?redirect=/collections/all")
+        + product_trio()
+        + photo_pair(top=40)
         + footer(marketing=True)
     )
     return page(
